@@ -1,8 +1,8 @@
 {
- "window_start": "2026-12-15T02:58:17.069Z",
- "window_end": "2026-12-15T06:58:00.060Z",
+ "window_start": "2026-12-15T06:58:20.056Z",
+ "window_end": "2026-12-15T10:58:00.075Z",
  "relay_connected_pct": 100,
- "page_opens": 0,
+ "page_opens": 1,
  "entered": 0,
  "distinct_nicknames": 0,
  "peak_concurrent": 0,
