@@ -52,13 +52,11 @@ const CSS = `
 .sol .cd .m{position:absolute;right:8%;bottom:5%;font-size:calc(var(--w)*.62);line-height:1}
 
 .nw{list-style:none;margin:0;padding:0}
-.nw li{border-bottom:1px solid rgba(63,107,53,.16)}
+.nw li{display:flex;gap:14px;align-items:baseline;padding:13px 4px;border-bottom:1px solid rgba(63,107,53,.16);font-size:16px;line-height:1.5;word-break:keep-all}
 .nw li:last-child{border:0}
-.nw a{display:flex;gap:14px;align-items:baseline;padding:12px 4px;color:var(--ink);text-decoration:none;font-size:15.5px;line-height:1.45}
-.nw small{display:block;margin-top:3px;font-size:12.5px;color:var(--ink2);line-height:1.4}
-.nw a:hover{background:rgba(63,107,53,.07)}
-.nw a:visited span{color:#7d8772}
 .nw time{flex:0 0 62px;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.cond{display:flex;flex-direction:column;gap:3px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:#f3e3b4;color:#4a3a10;line-height:1.5;word-break:keep-all}
+.cond b{font-size:17px}.cond span{font-size:14px}
 .hi{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
 .hi th{font-weight:400;font-size:12.5px;color:var(--ink2);text-align:right;padding:4px 6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .hi td{padding:9px 6px;text-align:right;border-bottom:1px solid rgba(63,107,53,.13);white-space:nowrap}
@@ -356,12 +354,12 @@ function solitaire(body, store){
 }
 
 // ---------------- headlines and highs ----------------
-const title = n => { const s = el('span', '', n.k || n.t); if (n.k) s.append(el('small', '', n.t)); return s; };
+// Headlines are shown in Korean only; one that is not translated yet waits for the next run.
+export const headlines = () => { const k = FEED.news.filter(n => n.k); return k.length >= 5 ? k : FEED.news; };
 function newsView(body){
   if (!FEED.news.length){ body.append(el('div', 'msg', '지금은 뉴스를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
-  const ul = el('ul', 'nw');
-  for (const n of FEED.news){ const a = el('a'); a.href = n.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(el('time', '', ago(n.ts)), title(n)); const li = el('li'); li.append(a); ul.append(li); }
-  body.append(ul, el('div', 'foot', `출처 Yahoo Finance · ${stamp(FEED.newsAt)}에 가져옴 · ${FEED.news.some(n => n.k) ? '한국어 제목은 AI 자동 번역이라 어색하거나 틀릴 수 있어요. ' : ''}제목을 누르면 원문이 새 창에서 열려요.`));
+  const ul = el('ul', 'nw'); for (const n of headlines()){ const li = el('li'); li.append(el('time', '', ago(n.ts)), el('span', '', n.k || n.t)); ul.append(li); }
+  body.append(ul, el('div', 'foot', `출처 Yahoo Finance · ${stamp(FEED.newsAt)}에 가져옴 · 제목은 AI 자동 번역이라 어색하거나 틀릴 수 있어요.`));
 }
 let sortBy = 'm';
 function highsView(body){
@@ -375,13 +373,14 @@ function highsView(body){
     bs.forEach((b, i) => b.classList.toggle('on', Object.keys(S)[i] === sortBy));
     const head = el('tr'); for (const t of ['', '종목', '현재가', '하루', sortBy === 'm' ? '시총' : '1년']) head.append(el('th', '', t));
     const rows = [...H.list].sort((a, b) => (b[sortBy] ?? -1e9) - (a[sortBy] ?? -1e9)).map((x, i) => {
-      const tr = el('tr', i < 3 ? 'top3' : ''), nm = el('td'); nm.append(el('b', '', x.s), el('small', '', x.n)); nm.title = x.n;
+      const tr = el('tr', i < 3 ? 'top3' : ''), nm = el('td'); nm.append(el('b', '', x.s), el('small', '', x.n + (x.i === 'N' ? ' · 나스닥100' : x.i === 'SN' ? ' · S&P 500·나스닥100' : x.i ? ' · S&P 500' : ''))); nm.title = x.n;
       tr.append(el('td', '', String(i+1)), nm, el('td', '', '$' + x.p.toLocaleString('en-US', { minimumFractionDigits:2 })), pc(x.c), sortBy === 'm' ? el('td', '', x.m >= 1000 ? `$${(x.m/1000).toFixed(2)}조` : `$${Math.round(x.m*10).toLocaleString('en-US')}억`) : pc(x.y)); return tr; });
     tb.replaceChildren(head, ...rows);
   }
+  const cond = el('div', 'cond'); cond.append(el('b', '', 'S&P 500 · 나스닥100 종목만'), el('span', '', `두 지수에 든 ${H.scanned.toLocaleString()}종목 중 이날 장중에 최근 52주 최고가를 새로 쓴 종목이에요.`)); body.append(cond);
   if (!H.list.length) body.append(bar, el('div', 'msg', '이날은 52주 신고가를 새로 쓴 종목이 아직 없어요. 이런 날은 호수를 한 바퀴 걸어 보세요.')); else body.append(bar, tb);
   fill();
-  body.append(el('div', 'foot', `그날 장중에 최근 52주 최고가를 새로 쓴 미국 상장 종목이에요(시가총액 20억 달러 이상 ${H.scanned.toLocaleString()}종목 중${H.total > H.list.length ? `, 시총 상위 ${H.list.length}개 표시` : ''}). 시세 Yahoo Finance · ${stamp(FEED.highsAt)}에 가져옴${H.open ? ' · 장중이라 바뀔 수 있어요' : ''}. 정보 제공용이며 매수·매도 추천이 아니에요.`));
+  body.append(el('div', 'foot', `시세 Yahoo Finance · ${stamp(FEED.highsAt)}에 가져옴${H.open ? ' · 장중이라 바뀔 수 있어요' : ''}. 정보 제공용이며 매수·매도 추천이 아니에요.`));
 }
 
 // ---------------- the panel ----------------

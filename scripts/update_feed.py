@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 NY = ZoneInfo("America/New_York")
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-MIN_CAP = 2_000_000_000   # small, thinly traded names are left out
+MEMBER = re.compile(r"\{\{\s*(?:[A-Za-z]*Symbol|[A-Z]+ ?link)\s*\|\s*([A-Z.]+)\s*[}|]", re.I)
 GROUPS = ["^GSPC", "^DJI,^IXIC", "^TNX", "NVDA,AVGO,AMD,MU,TSM", "AAPL,MSFT,GOOGL,AMZN,META,TSLA"]
 
 def req(url, body=None):
@@ -59,6 +59,16 @@ def by_gemini(texts):
         print("translate:", err, file=sys.stderr)
     raise RuntimeError(err)
 
+def kept(en, ko):
+    """Every number in the headline must still be there, also as 억/만/조 when it had million, billion or trillion."""
+    flat = ko.replace(",", "")
+    for num, unit in re.findall(r"(\d[\d,]*(?:\.\d+)?)[\s-]*(million|billion|trillion|[MBT]\b)?", en, re.I):
+        v = num.replace(",", ""); ok = [v]
+        f = {"m": 1e6, "b": 1e9, "t": 1e12}.get(unit[:1].lower())
+        if f: ok += [f"{float(v)*f/x:g}" if float(v)*f/x < 1e6 else "" for x in (1e4, 1e8, 1e12)]
+        if len(v) > 1 and not any(o and re.search(r"(?<![\d.])" + re.escape(o) + r"(?!\d)", flat) for o in ok): return False
+    return True
+
 def by_deepl(texts):
     key = os.environ["DEEPL_KEY"].strip()
     r = urllib.request.Request(("https://api-free.deepl.com" if key.endswith(":fx") else "https://api.deepl.com") + "/v2/translate",
@@ -76,39 +86,52 @@ def translate(items, old):
         if not todo or not os.environ.get(env, "").strip(): continue
         try: out = fn([n["t"] for n in todo])
         except Exception as e: print("translate failed:", name, e, file=sys.stderr); continue   # English titles stay; the next run tries again
-        nums = lambda t: set(re.findall(r"\d+", t))
         for n, k in zip(todo, out):
             k = re.sub(r"\s+", " ", str(k)).strip()
-            if re.search("[가-힣]", k) and all(len(x) < 2 or x in re.sub(r"[,.]", "", k) or x in k for x in nums(n["t"])): n["k"] = k[:180]   # a lost number means: keep the English
+            if re.search("[가-힣]", k) and kept(n["t"], k): n["k"] = k[:180]   # a lost number means: try again next time
         print("translated", sum(1 for n in todo if n.get("k")), "of", len(todo), "with", name)
+
+def members():
+    """S&P 500 and Nasdaq-100 members from Wikipedia, refreshed daily; the last good list is kept in constituents.json."""
+    try: old = json.load(open("constituents.json"))
+    except Exception: old = {}
+    if time.time() - old.get("at", 0) < 86400: return old
+    def page(title, start, lo, hi):
+        time.sleep(3)
+        r = urllib.request.Request("https://en.wikipedia.org/w/index.php?action=raw&title=" + urllib.parse.quote(title), headers={"User-Agent": "mirror-lake-bot (https://github.com/kwei958/mirror-lake)"})
+        with urllib.request.urlopen(r, timeout=25) as f: t = f.read().decode()
+        t = t[t.index(start):]; t = t[:t.index("\n|}")]
+        got = sorted({m.replace(".", "-") for m in (MEMBER.findall(t) or re.findall(r"^\|\s*([A-Z][A-Z.]{0,5})\s*\|\|", t, re.M))})
+        if not lo <= len(got) <= hi: raise ValueError(f"{title}: {len(got)} symbols")
+        return got
+    try:
+        new = {"at": int(time.time()), "sp": page("List of S&P 500 companies", 'id="constituents"', 490, 515), "nq": page("List of NASDAQ-100 companies", 'id="constituents"', 95, 112)}
+        json.dump(new, open("constituents.json", "w"), separators=(",", ":")); return new
+    except Exception as e:
+        print("members:", e, file=sys.stderr)
+        if not old: raise
+        return old
 
 def highs():
     try: op.open(urllib.request.Request("https://fc.yahoo.com", headers={"User-Agent": UA}), timeout=20)
     except Exception: pass   # answers 404 but sets the cookie
     crumb = req("https://query1.finance.yahoo.com/v1/test/getcrumb").decode()
-    rows, off, total = {}, 0, 1
-    while off < total and off < 6000:
-        body = {"size": 250, "offset": off, "sortField": "intradaymarketcap", "sortType": "DESC", "quoteType": "EQUITY",
-                "query": {"operator": "AND", "operands": [
-                    {"operator": "EQ", "operands": ["region", "us"]},
-                    {"operator": "OR", "operands": [{"operator": "EQ", "operands": ["exchange", x]} for x in ("NMS", "NYQ", "NGM", "NCM", "ASE")]},
-                    {"operator": "GT", "operands": ["intradaymarketcap", MIN_CAP]}]},
-                "userId": "", "userIdType": "guid"}
-        res = json.loads(req("https://query1.finance.yahoo.com/v1/finance/screener?lang=en-US&region=US&formatted=false&crumb=" + urllib.parse.quote(crumb), body))["finance"]["result"][0]
-        total = res["total"]
-        if not res["quotes"]: break
-        for q in res["quotes"]: rows[q["symbol"]] = q
-        off += 250; time.sleep(.4)
+    M = members(); sp, nq = set(M["sp"]), set(M["nq"]); syms, rows = sorted(sp | nq), {}
+    for i in range(0, len(syms), 150):
+        for q in json.loads(req("https://query1.finance.yahoo.com/v7/finance/quote?crumb=" + urllib.parse.quote(crumb) + "&symbols=" + urllib.parse.quote(",".join(syms[i:i+150]))))["quoteResponse"]["result"]: rows[q["symbol"]] = q
+        time.sleep(.4)
+    missing = [x for x in syms if x not in rows]
+    if missing: print("no quote:", missing, file=sys.stderr)
     day = lambda q: datetime.fromtimestamp(q["regularMarketTime"], NY).date().isoformat()
     qs = [q for q in rows.values() if q.get("regularMarketTime") and q.get("regularMarketPrice")]
-    if len(qs) < 500: raise RuntimeError(f"only {len(qs)} quotes")
+    if len(qs) < len(syms) * .95: raise RuntimeError(f"only {len(qs)} quotes")
     asof = max(day(q) for q in qs)
     out = []
     for q in qs:
         h, dh = q.get("fiftyTwoWeekHigh"), q.get("regularMarketDayHigh")
         if day(q) != asof or not h or not dh or dh < h * .9999: continue   # today's high is the highest of the year
         first = q.get("firstTradeDateMilliseconds")
-        out.append({"s": q["symbol"], "n": (q.get("shortName") or q.get("longName") or "")[:40], "p": round(q["regularMarketPrice"], 2),
+        out.append({"s": q["symbol"], "i": ("S" if q["symbol"] in sp else "") + ("N" if q["symbol"] in nq else ""), "n": (q.get("shortName") or q.get("longName") or "")[:40], "p": round(q["regularMarketPrice"], 2),
                     "c": round(q.get("regularMarketChangePercent") or 0, 2), "h": round(h, 2), "m": round((q.get("marketCap") or 0) / 1e9, 1),
                     "y": round(q["fiftyTwoWeekChangePercent"], 1) if q.get("fiftyTwoWeekChangePercent") is not None and first and time.time() - first / 1000 > 365 * 86400 else None})
     out.sort(key=lambda x: -x["m"])

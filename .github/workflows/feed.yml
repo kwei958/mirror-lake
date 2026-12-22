@@ -21,10 +21,10 @@ jobs:
       - run: |
           git config user.name "lake-bot"
           git config user.email "lake-bot@users.noreply.github.com"
-          cp feed.json /tmp/feed.json
+          cp feed.json constituents.json /tmp/
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            cp /tmp/feed.json feed.json
-            git add feed.json && git commit -q -m "Feed $(date -u +%FT%H:%MZ)" && git push -q origin HEAD:main && break
+            cp /tmp/feed.json /tmp/constituents.json .
+            git add feed.json constituents.json && git commit -q -m "Feed $(date -u +%FT%H:%MZ)" && git push -q origin HEAD:main && break
             sleep $((4 * i))
           done
