@@ -361,7 +361,7 @@ function newsView(body){
   if (!FEED.news.length){ body.append(el('div', 'msg', '지금은 뉴스를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
   const ul = el('ul', 'nw');
   for (const n of FEED.news){ const a = el('a'); a.href = n.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(el('time', '', ago(n.ts)), title(n)); const li = el('li'); li.append(a); ul.append(li); }
-  body.append(ul, el('div', 'foot', `출처 Yahoo Finance · ${stamp(FEED.newsAt)}에 가져옴 · ${FEED.news.some(n => n.k) ? '한국어 제목은 DeepL 자동 번역이라 어색하거나 틀릴 수 있어요. ' : ''}제목을 누르면 원문이 새 창에서 열려요.`));
+  body.append(ul, el('div', 'foot', `출처 Yahoo Finance · ${stamp(FEED.newsAt)}에 가져옴 · ${FEED.news.some(n => n.k) ? '한국어 제목은 AI 자동 번역이라 어색하거나 틀릴 수 있어요. ' : ''}제목을 누르면 원문이 새 창에서 열려요.`));
 }
 let sortBy = 'm';
 function highsView(body){
