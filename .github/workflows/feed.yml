@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/update_feed.py
+        env:
+          DEEPL_KEY: ${{ secrets.DEEPL_KEY }}
       - run: |
           git config user.name "lake-bot"
           git config user.email "lake-bot@users.noreply.github.com"
