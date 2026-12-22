@@ -39,3 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run stats.yml -R ${{ github.repository }} --ref main
+      - name: Refresh the news board too (GitHub cron can be late)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run feed.yml -R ${{ github.repository }} --ref main

@@ -1,0 +1,27 @@
+name: News and 52-week highs
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: feed
+  cancel-in-progress: true
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update_feed.py
+      - run: |
+          git config user.name "lake-bot"
+          git config user.email "lake-bot@users.noreply.github.com"
+          cp feed.json /tmp/feed.json
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/feed.json feed.json
+            git add feed.json && git commit -q -m "Feed $(date -u +%FT%H:%MZ)" && git push -q origin HEAD:main && break
+            sleep $((4 * i))
+          done
