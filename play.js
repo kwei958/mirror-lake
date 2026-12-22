@@ -44,6 +44,9 @@ const CSS = `
 .sol .cd.dn>*{display:none}
 .sol .cd.dn::after{content:"W";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 calc(var(--w)*.36)/1 "Gowun Batang",serif;color:#f5e3ae}
 .sol .cd.drag{transition:none;cursor:grabbing;box-shadow:0 8px 18px rgba(20,30,10,.45)}
+.sol .hint{animation:hintg .62s ease 3}
+@keyframes hintg{50%{box-shadow:0 0 0 4px #ffd75e,0 0 20px 6px rgba(255,215,94,.8)}}
+.casc{position:absolute;inset:0;width:100%;height:100%;z-index:5;transition:opacity .6s;cursor:pointer}
 .sol .cd .a{position:absolute;left:7%;top:4%;font-weight:700;font-size:calc(var(--w)*.31);line-height:1;letter-spacing:-.04em;white-space:nowrap}
 .sol .cd .a span{font-size:.85em;margin-left:.08em}
 .sol .cd .m{position:absolute;right:8%;bottom:5%;font-size:calc(var(--w)*.62);line-height:1}
@@ -165,39 +168,117 @@ function minesweeper(body, store){
 
 // ---------------- solitaire (Klondike) ----------------
 const SUIT = ['♠\uFE0E','♥\uFE0E','♣\uFE0E','♦\uFE0E'], RANK = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const rankOf = c => c.id % 13 + 1, suitOf = c => (c.id/13)|0, topOf = p => p[p.length-1];
+// piles: 0 stock, 1 waste, 2-5 foundations, 6-12 columns. Columns go down by one, whatever the colour.
+function fitsOn(P, c, n, k){
+  const t = topOf(P[k]);
+  if (k > 5) return t ? !!t.up && rankOf(t) === rankOf(c) + 1 : rankOf(c) === 13;
+  return k > 1 && n === 1 && (t ? suitOf(t) === suitOf(c) && rankOf(c) === rankOf(t) + 1 : rankOf(c) === 1);
+}
+function turnStock(P, n){
+  if (P[0].length) for (let i = 0; i < n && P[0].length; i++){ const c = P[0].pop(); c.up = 1; P[1].push(c); }
+  else { P[0] = P[1].reverse().map(c => ({ id: c.id, up: 0 })); P[1] = []; }
+}
+// Plays the board out many times by the real rules; returns a full winning list of moves, or null. A move is [from, index, to], or 0 for the stock.
+export function solve(P0, draw, tries){
+  const src = JSON.stringify(P0);
+  for (let t = 0; t < tries; t++){
+    const P = JSON.parse(src), log = []; let idle = 0;
+    const go = (f, i, to) => { P[to].push(...P[f].splice(i)); if (f > 5 && P[f].length) topOf(P[f]).up = 1; log.push([f, i, to]); idle = 0; };
+    while (log.length < 700){
+      if (P[2].length + P[3].length + P[4].length + P[5].length === 52) return log;
+      const A = [], B = [], C = [];
+      for (const f of [1,6,7,8,9,10,11,12]){ const c = topOf(P[f]); if (c) for (let k = 2; k < 6; k++) if (fitsOn(P, c, 1, k)){ A.push([f, P[f].length-1, k]); break; } }
+      const king = (P[1].length && rankOf(topOf(P[1])) === 13) || P.slice(6).some(p => { const i = p.findIndex(c => c.up); return i > 0 && rankOf(p[i]) === 13; });
+      for (let f = 6; f < 13; f++){
+        const p = P[f], i = p.findIndex(c => c.up); if (i < 0) continue;
+        for (let k = 6; k < 13; k++){
+          if (k === f) continue;
+          if ((i > 0 || (king && rankOf(p[0]) !== 13)) && fitsOn(P, p[i], p.length - i, k)) B.push([f, i, k]);
+          for (let j = i + 1; j < p.length; j++) if (fitsOn(P, p[j], p.length - j, k) && [2,3,4,5].some(q => fitsOn(P, p[j-1], 1, q))) B.push([f, j, k]);
+        }
+      }
+      if (P[1].length) for (let k = 6; k < 13; k++) if (fitsOn(P, topOf(P[1]), 1, k)) C.push([1, P[1].length-1, k]);
+      const r = Math.random(), pick = a => a[(Math.random()*a.length)|0];
+      const m = A.length && r < .93 ? pick(A) : B.length && r < .97 ? pick(B) : C.length && Math.random() < .75 ? pick(C) : null;
+      if (m) go(...m);
+      else { if (!P[0].length && !P[1].length){ if (!A.length && !B.length) break; continue; } if (++idle > (P[0].length + P[1].length)/draw*2 + 4) break; turnStock(P, draw); log.push(0); }
+    }
+  }
+  return null;
+}
+export function dealBoard(draw){
+  for (;;){
+    const d = Array.from({ length: 52 }, (_, id) => ({ id, up: 0 })); for (let i = 51; i; i--){ const j = (Math.random()*(i+1))|0; [d[i], d[j]] = [d[j], d[i]]; }
+    const P = Array.from({ length: 13 }, () => []);
+    for (let c = 0; c < 7; c++) for (let k = 0; k <= c; k++){ const x = d.pop(); x.up = k === c ? 1 : 0; P[6+c].push(x); }
+    P[0] = d; if (solve(P, draw, 12)) return P;   // only boards with a proven solution are dealt
+  }
+}
+// The classic finish: cards leap off the piles and bounce away, leaving trails.
+function cascade(cards, from, cw, ch){
+  const host = document.getElementById('panel'), cv = el('canvas', 'casc'), D = Math.min(devicePixelRatio || 1, 2), W = host.clientWidth, H = host.clientHeight;
+  cv.width = W*D; cv.height = H*D; host.append(cv); const c = cv.getContext('2d'); c.scale(D, D);
+  const art = id => { const o = el('canvas'); o.width = cw*D; o.height = ch*D; const g = o.getContext('2d'); g.scale(D, D); g.fillStyle = '#fffdf4'; g.strokeStyle = '#8d9580'; g.beginPath(); g.roundRect(.5, .5, cw-1, ch-1, 6); g.fill(); g.stroke();
+    g.fillStyle = ((id/13)|0) % 2 ? '#b9342a' : '#26301f'; g.textBaseline = 'top'; g.font = `700 ${cw*.31}px Georgia,serif`; g.fillText(RANK[id%13+1] + SUIT[(id/13)|0], cw*.07, ch*.05); g.font = `${cw*.62}px Georgia,serif`; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(SUIT[(id/13)|0], cw*.92, ch*.97); return o; };
+  const queue = []; for (let r = 12; r >= 0; r--) for (let f = 0; f < 4; f++) queue.push({ id: from[f].suit*13 + r, x: from[f].x, y: from[f].y });
+  const fly = []; let raf = 0, last = performance.now(), wait = 0, dead = false;
+  const end = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.style.opacity = 0; setTimeout(() => cv.remove(), 700); };
+  const tick = now => {
+    let dt = Math.min(.05, (now - last)/1000); last = now; wait -= dt;
+    if (wait <= 0 && queue.length){ const q = queue.shift(); wait = .15; cards[q.id].style.visibility = 'hidden'; const dir = Math.random() < .6 ? -1 : 1; fly.push({ ...q, im: art(q.id), vx: dir*(90 + Math.random()*260), vy: -Math.random()*260 }); }
+    for (; dt > 0; dt -= .0125) for (const f of fly){ const h = Math.min(dt, .0125); f.vy += 1500*h; f.x += f.vx*h; f.y += f.vy*h; if (f.y > H - ch){ f.y = H - ch; f.vy *= -.78; } c.drawImage(f.im, f.x, f.y, cw, ch); }
+    for (let i = fly.length; i--;) if (fly[i].x < -cw || fly[i].x > W) fly.splice(i, 1);
+    if (queue.length || fly.length) raf = requestAnimationFrame(tick); else setTimeout(end, 900);
+  };
+  cv.addEventListener('pointerdown', e => { e.stopPropagation(); end(); }); raf = requestAnimationFrame(tick); return end;
+}
 function solitaire(body, store){
+  let stopCascade = null, plan = null;
   let S, undo = [], cw = 60, ch = 84, gap = 8, drag = null, clock = 0, z = 1;
   const bar = el('div', 'bar'), bd = el('div', 'sol'), msg = el('div', 'msg');
   const sTime = el('span', 'stat'), sMove = el('span', 'stat');
   const bU = btn('pb', '↶ 되돌리기', () => { if (undo.length && !S.won){ const t = S.t, m = S.moves; S = JSON.parse(undo.pop()); S.t = t; S.moves = m + 1; done(); } });
+  const bH = btn('pb', '힌트', hint), bR = btn('pb', '처음부터', () => { if (S.d0){ const P = JSON.parse(S.d0); start(P, S.draw); } });
   const bA = btn('pb on', '자동으로 마무리', finish); bA.style.display = 'none';
   const b1 = btn('pt', '1장씩', () => deal(1)), b3 = btn('pt', '3장씩', () => deal(3));
-  bar.append(b1, b3, el('span', 'sp'), sMove, sTime, bA, bU, btn('pb', '새 게임', () => deal(S.draw)));
-  body.append(bar, bd, msg, el('div', 'foot', '카드를 끌어 옮기거나 한 번 누르면 갈 수 있는 자리로 옮겨 가요. 색을 번갈아 큰 수에서 작은 수로 쌓고, 위쪽 네 칸에 같은 무늬를 A부터 K까지 모으면 끝나요. 하던 판은 저장돼서 다음에 이어 할 수 있어요.'));
+  bar.append(b1, b3, el('span', 'sp'), sMove, sTime, bA, bH, bU, bR, btn('pb', '새 게임', () => deal(S.draw)));
+  body.append(bar, bd, msg, el('div', 'foot', '카드를 끌어 옮기거나 한 번 누르면 갈 수 있는 자리로 옮겨 가요. 색과 무늬에 상관없이 큰 수에서 작은 수로 차례차례 쌓고(빈 줄에는 K), 위쪽 네 칸에 같은 무늬를 A부터 K까지 모으면 끝나요. 모든 판은 풀 수 있는 것만 나와요. 막히면 힌트를 눌러 보세요. 하던 판은 저장돼서 다음에 이어 할 수 있어요.'));
   const slots = [], cards = [];
   for (let i = 0; i < 13; i++){ const s = el('div', 'slot' + (i === 0 ? ' stock' : ''), i === 0 ? '↻' : i > 1 && i < 6 ? 'A' : ''); slots.push(s); bd.appendChild(s); }
   for (let id = 0; id < 52; id++){
     const r = id % 13 + 1, s = (id/13)|0, c = el('div', 'cd' + (s % 2 ? ' red' : '')); const a = el('div', 'a', RANK[r]); a.appendChild(el('span', '', SUIT[s]));
     c.append(a, el('div', 'm', SUIT[s])); c.dataset.id = id; cards.push(c); bd.appendChild(c);
   }
-  const rk = c => c.id % 13 + 1, su = c => (c.id/13)|0, red = c => su(c) % 2;
-  // piles: 0 stock, 1 waste, 2-5 foundations, 6-12 columns
-  const last = p => p[p.length-1];
-  const fits = (c, n, k) => { const t = last(S.p[k]); if (k > 5) return t ? t.up && red(t) !== red(c) && rk(t) === rk(c) + 1 : rk(c) === 13; if (k > 1) return n === 1 && (t ? su(t) === su(c) && rk(c) === rk(t) + 1 : rk(c) === 1); return false; };
+  const rk = rankOf, last = topOf, fits = (c, n, k) => fitsOn(S.p, c, n, k);
   const snap = () => { undo.push(JSON.stringify(S)); if (undo.length > 300) undo.shift(); };
-  function deal(draw){
-    const d = Array.from({ length: 52 }, (_, id) => ({ id, up: 0 })); for (let i = 51; i; i--){ const j = (Math.random()*(i+1))|0; [d[i], d[j]] = [d[j], d[i]]; }
-    S = { draw, p: Array.from({ length: 13 }, () => []), moves: 0, t: 0, won: false }; undo = [];
-    for (let c = 0; c < 7; c++) for (let k = 0; k <= c; k++){ const x = d.pop(); x.up = k === c ? 1 : 0; S.p[6+c].push(x); }
-    S.p[0] = d; msg.className = 'msg'; msg.textContent = ''; done();
+  function deal(draw){ start(dealBoard(draw), draw); }
+  function start(P, draw){
+    if (stopCascade) stopCascade(); stopCascade = null;
+    S = { v: 2, draw, d0: JSON.stringify(P), p: P, moves: 0, t: 0, won: false }; undo = []; msg.className = 'msg'; msg.textContent = ''; done();
+  }
+  function say(t){ msg.className = 'msg'; msg.textContent = t; }
+  const STUCK = '이 상태로는 끝까지 가는 길이 보이지 않아요. 몇 수 되돌리거나 처음부터 해 보세요.';
+  function hint(){
+    if (S.won) return; const m = (solve(S.p, S.draw, 400) || [])[0];
+    if (m === undefined){ say(STUCK); return; }
+    const glow = e => { e.classList.remove('hint'); void e.offsetWidth; e.classList.add('hint'); setTimeout(() => e.classList.remove('hint'), 1900); };
+    if (m === 0){ const t = last(S.p[0]); glow(t ? cards[t.id] : slots[0]); say(t ? '왼쪽 위 카드 더미를 넘겨 보세요.' : '왼쪽 위 ↻를 눌러 더미를 다시 돌려 보세요.'); return; }
+    const [f, i, to] = m, c = S.p[f][i], t = last(S.p[to]); S.p[f].slice(i).forEach(x => glow(cards[x.id])); glow(t ? cards[t.id] : slots[to]);
+    const nm = x => SUIT[suitOf(x)] + RANK[rk(x)]; say(to < 6 ? `${nm(c)} 카드를 위쪽 칸으로 올려 보세요.` : t ? `${nm(c)} 카드를 ${nm(t)} 위로 옮겨 보세요.` : `${nm(c)} 카드를 빈 줄로 옮겨 보세요.`);
   }
   function done(){
     for (let k = 6; k < 13; k++){ const t = last(S.p[k]); if (t) t.up = 1; }
-    if (!S.won && [2,3,4,5].every(k => S.p[k].length === 13)){
+    const won = !S.won && [2,3,4,5].every(k => S.p[k].length === 13); if (won){
       S.won = true; const n = (+store.get('mk_sol_wins') || 0) + 1, b = +store.get('mk_sol_best') || 0, s = Math.max(1, S.t); store.set('mk_sol_wins', String(n)); if (!b || s < b) store.set('mk_sol_best', String(s));
       msg.className = 'msg win'; msg.textContent = `52장을 모두 정리했어요! ${mmss(s)} · ${S.moves}번 · 통산 ${n}승${!b || s < b ? ' · 새 최고 기록' : ''}`;
     }
-    store.set('mk_sol', S.won ? '' : JSON.stringify(S)); draw();
+    store.set('mk_sol', S.won ? '' : JSON.stringify(S));
+    plan = !S.won && S.p.slice(6).every(p => p.every(c => c.up)) && S.p[0].length + S.p[1].length + S.p.slice(6).reduce((n, p) => n + p.length, 0) ? solve(S.p, S.draw, 60) : null;
+    draw();
+    if (won && !matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(() => { if (!body.isConnected || !S.won) return;
+      const h = document.getElementById('panel').getBoundingClientRect(); for (let k = 2; k < 6; k++) S.p[k].forEach(c => cards[c.id].style.visibility = '');
+      stopCascade = cascade(cards, [2,3,4,5].map(k => { const r = slots[k].getBoundingClientRect(); return { suit: suitOf(S.p[k][0]), x: r.left - h.left, y: r.top - h.top }; }), cw, ch); }, 350);
   }
   const X = i => gap + i*(cw + gap);
   const pos = k => k === 0 ? [X(0), gap] : k === 1 ? [X(1), gap] : k < 6 ? [X(k+1), gap] : [X(k-6), gap*2 + ch + 6];
@@ -215,8 +296,8 @@ function solitaire(body, store){
         e.style.transform = `translate(${cx}px,${cy}px)`; e.style.zIndex = z++; e.classList.toggle('dn', !c.up); e.classList.remove('drag'); e.style.visibility = (k < 6 && k !== 1 && i < p.length - 2) || (k === 1 && i < p.length - 4) ? 'hidden' : '';
       });
     });
-    b1.classList.toggle('on', S.draw === 1); b3.classList.toggle('on', S.draw === 3); bU.disabled = !undo.length || S.won;
-    bA.style.display = !S.won && !S.p[0].length && S.p[1].length < 2 && S.p.slice(6).every(p => p.every(c => c.up)) ? '' : 'none';
+    b1.classList.toggle('on', S.draw === 1); b3.classList.toggle('on', S.draw === 3); bU.disabled = !undo.length || S.won; bR.disabled = !S.d0;
+    bA.style.display = plan ? '' : 'none'; bH.disabled = S.won;
     stat();
   }
   const stat = () => { sMove.innerHTML = `이동 <b>${S.moves}</b>`; sTime.innerHTML = `시간 <b>${mmss(S.t)}</b>`; };
@@ -228,17 +309,13 @@ function solitaire(body, store){
     draw();
   }
   function flip(){
-    if (S.won || (!S.p[0].length && !S.p[1].length)) return; snap(); S.moves++;
-    if (S.p[0].length) for (let i = 0; i < S.draw && S.p[0].length; i++){ const c = S.p[0].pop(); c.up = 1; S.p[1].push(c); }
-    else { S.p[0] = S.p[1].reverse().map(c => ({ id: c.id, up: 0 })); S.p[1] = []; }
-    done();
+    if (S.won || (!S.p[0].length && !S.p[1].length)) return; const again = !S.p[0].length; snap(); S.moves++; turnStock(S.p, S.draw); say(''); done();
+    if (again && !solve(S.p, S.draw, 250)) say(STUCK);
   }
-  function move(from, i, to){ snap(); S.moves++; S.p[to].push(...S.p[from].splice(i)); done(); }
+  function move(from, i, to){ snap(); S.moves++; say(''); S.p[to].push(...S.p[from].splice(i)); done(); }
   function finish(){
-    const step = () => {
-      if (!body.isConnected || S.won) return;
-      for (const k of [1,6,7,8,9,10,11,12]){ const c = last(S.p[k]); if (!c) continue; const to = [2,3,4,5].find(f => fits(c, 1, f)); if (to){ move(k, S.p[k].length - 1, to); setTimeout(step, 90); return; } }
-    }; step();
+    const todo = plan; if (!todo) return; let n = S.moves;
+    const step = () => { if (!body.isConnected || S.won || S.moves !== n || !todo.length) return; const m = todo.shift(); n++; m ? move(...m) : flip(); setTimeout(step, m ? 85 : 45); }; step();
   }
   const find = id => { for (let k = 0; k < 13; k++){ const i = S.p[k].findIndex(c => c.id === id); if (i >= 0) return [k, i]; } };
   bd.addEventListener('pointerdown', e => {
@@ -270,11 +347,11 @@ function solitaire(body, store){
     to ? move(g.k, g.i, to) : draw();
   };
   bd.addEventListener('pointerup', drop); bd.addEventListener('pointercancel', drop);
-  try { const o = JSON.parse(store.get('mk_sol') || 'null'); if (o && o.p && o.p.length === 13 && new Set(o.p.flat().map(c => c.id)).size === 52) S = o; } catch(e){}
+  try { const o = JSON.parse(store.get('mk_sol') || 'null'); if (o && o.p && o.p.length === 13 && new Set(o.p.flat().map(c => c.id)).size === 52 && (o.v === 2 || solve(o.p, o.draw, 300))){ S = o; if (o.v !== 2){ o.v = 2; o.d0 = null; } } } catch(e){}
   if (S){ if (S.moves) msg.textContent = '지난번에 하던 판을 이어서 해요.'; } else deal(1);
   layout(); const ro = new ResizeObserver(() => { if (!drag) layout(); }); ro.observe(body);
   clock = setInterval(() => { if (S.moves && !S.won && !document.hidden){ S.t = Math.min(35999, S.t + 1); stat(); if (S.t % 5 === 0) store.set('mk_sol', JSON.stringify(S)); } }, 1000);
-  return () => { clearInterval(clock); ro.disconnect(); if (!S.won) store.set('mk_sol', JSON.stringify(S)); };
+  return () => { clearInterval(clock); ro.disconnect(); if (stopCascade) stopCascade(); if (!S.won) store.set('mk_sol', JSON.stringify(S)); };
 }
 
 // ---------------- headlines and highs ----------------
