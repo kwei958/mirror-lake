@@ -123,6 +123,7 @@
     #brand h1 small{display:none}
     #tools .seg span{display:none}
     #asof{display:none}
+    #btnTheme span{display:none}
     #places{order:3;gap:5px}
     #places .iconbtn{padding:0 9px;font-size:13px}
     #tools{align-items:flex-end}
@@ -170,6 +171,9 @@
   #eggCard .esub{margin-top:7px;font-size:12.5px;color:#e9d39a;opacity:.85;word-break:keep-all}
   @keyframes eshine{from{background-position:120% 0}to{background-position:-100% 0}}
   #jumpFloat{display:none}
+  #themePick{margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #themePick button{border:1.5px solid var(--line);background:#fffdf5;border-radius:12px;padding:10px 6px;min-height:44px;font-size:15px;color:var(--ink)}
+  #themePick button.on{background:var(--ink);color:#fbf6e6;border-color:var(--ink)}
   #enterPlace{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:26;display:none;border:2px solid #b8913a;border-radius:18px;padding:16px 28px;min-height:60px;animation:callin 1.6s ease-in-out infinite;
     background:#fcf1cf;color:var(--ink);font:700 20px "Gowun Batang",serif;box-shadow:0 10px 34px rgba(60,44,8,.38);white-space:nowrap}
   @keyframes callin{50%{box-shadow:0 10px 34px rgba(60,44,8,.38),0 0 0 7px rgba(240,205,110,.5)}}
@@ -209,6 +213,7 @@
 
 <div id="tools" class="hud fadeable">
   <div class="row">
+    <button class="iconbtn" id="btnTheme" title="배경 바꾸기">🎄 크리스마스</button>
     <button class="iconbtn" id="btnName" title="닉네임 바꾸기">✎ 닉네임</button>
     <button class="iconbtn" id="btnSound" title="소리 켜기/끄기">🔊</button>
   </div>
@@ -249,11 +254,13 @@
     <input id="nick" maxlength="12" placeholder="호숫가에서 불릴 이름" />
     <label style="margin-top:14px">망토 색</label>
     <div id="swatches"></div>
+    <label style="margin-top:14px">배경</label>
+    <div id="themePick"><button type="button" data-t="xmas">🎄 크리스마스</button><button type="button" data-t="orig">🍃 오리지널</button></div>
     <div id="fullMsg">호수가 만석입니다.<br>잠시 후 다시 방문해 주세요.</div>
     <button id="go" type="submit">호숫가로 들어가기</button>
     <div id="capNote"></div>
-    <p class="tip">방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>잔잔한 피아노곡 네 곡이 차례로 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
-    <p class="credit">음악: 위즈덤투스 오리지널 피아노곡 4곡 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0)</p>
+    <p class="tip">방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>고른 배경에 맞는 음악 네 곡이 차례로 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
+    <p class="credit">음악: 위즈덤투스 오리지널 피아노곡 4곡 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 캐롤 음색 FluidR3 GM (Frank Wen, MIT)</p>
   </form>
 </div>
 
@@ -304,6 +311,19 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('#app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+// Two looks for the same lake: 'xmas' (snow, the default) and 'orig'. LOOKS holds what each part of the world changes.
+let theme = store.get('mk_theme') === 'orig' ? 'orig' : 'xmas';
+const LOOKS = [], onLook = fn => LOOKS.push(fn), snowU = { value: 0 };
+// snow settles on whatever faces the sky
+function snowy(mat, frost = 0){
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uSnow = snowU;
+    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float up = (vec4(fn, 0.0) * viewMatrix).y;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60,.70,.74), uSnow * ${frost.toFixed(2)});
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.0), uSnow * smoothstep(.22, .62, up)); }`); };
+  mat.customProgramCacheKey = () => 'snow' + frost + (prev ? 'w' : '');
+}
 const FOG = new THREE.Color(0xeadcaa);
 scene.fog = new THREE.Fog(FOG, 95, 320);
 const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 900);
@@ -322,6 +342,8 @@ const sc = sun.shadow.camera; sc.left = -28; sc.right = 28; sc.top = 28; sc.bott
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 const SUN_OFF = new THREE.Vector3(-14, 42, -46);
+onLook(x => { scene.fog.color.setHex(x ? 0xc3cee2 : 0xeadcaa); scene.fog.near = x ? 60 : 95; scene.fog.far = x ? 260 : 320;
+  hemi.color.setHex(x ? 0xd6e2ff : 0xfff1cf); hemi.groundColor.setHex(x ? 0x8e9cb8 : 0x5f7036); hemi.intensity = x ? 1.05 : 1.15; sun.color.setHex(x ? 0xffe2c4 : 0xffdfa0); sun.intensity = x ? 1.35 : 2.3; snowU.value = x ? 1 : 0; });
 
 // sky dome
 {
@@ -338,13 +360,14 @@ const SUN_OFF = new THREE.Vector3(-14, 42, -46);
       }`
   });
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(480, 32, 20), mat));
+  onLook(x => { const u = mat.uniforms; [[u.top,0x7f97c6,0xe9e3bf],[u.mid,0xc6cfe4,0xf5dc98],[u.bot,0xc3cee2,0xeadcaa],[u.glow,0xf0e2e4,0xfff3cf]].forEach(([q,a,b]) => q.value.setHex(x ? a : b)); });
 }
 
 // backdrop: the 명경지수 painting wrapped around the far north shore
 const BACK_R = 182, BACK_ARC = THREE.MathUtils.degToRad(132);
 {
-  const img = new Image();
-  img.onload = () => {
+  const made = {};
+  const make = file => { const img = new Image(); img.onload = () => {
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
     const c = cv.getContext('2d');
     c.translate(cv.width, 0); c.scale(-1, 1);             // viewed from inside the cylinder
@@ -360,9 +383,9 @@ const BACK_R = 182, BACK_ARC = THREE.MathUtils.degToRad(132);
     const geo = new THREE.CylinderGeometry(BACK_R, BACK_R, h, 72, 1, true, Math.PI - BACK_ARC/2, BACK_ARC);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map:tex, transparent:true, side:THREE.BackSide, fog:false, depthWrite:false, toneMapped:false }));
     m.position.y = h/2 - 9; m.renderOrder = -1;
-    scene.add(m);
-  };
-  img.src = 'backdrop.jpg';
+    m.visible = made.want === file; made[file] = m; scene.add(m);
+  }; img.src = file; };
+  onLook(x => { const f = made.want = x ? 'backdrop_xmas.jpg' : 'backdrop.jpg'; if (!(f in made)){ made[f] = null; make(f); } for (const k of ['backdrop.jpg','backdrop_xmas.jpg']) if (made[k]) made[k].visible = k === f; });
 }
 
 // ---------------- helpers ----------------
@@ -428,6 +451,7 @@ treeMat.onBeforeCompile = sh => {
      transformed.x += sw * amp * hgt;
      transformed.z += cos(uTime*0.75 + position.z*0.2) * amp * 0.7 * hgt;`);
 };
+snowy(natureMat); snowy(treeMat, .3);
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false });
 
 // ground
@@ -438,12 +462,15 @@ const glowMat = new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:fals
   const tex = noiseTex('#86a052', ['#6c8d43','#97ae5d','#7a9849','#a9b866','#5f7f3c','#b8b56a'], 9000, 512, 1);
   tex.repeat.set(0.14, 0.14);
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map:tex, roughness:1 }));
-  m.rotation.x = -Math.PI/2; m.receiveShadow = true; scene.add(m);
+  m.rotation.x = -Math.PI/2; m.receiveShadow = true; scene.add(m); const land = m;
   // path ring
   const ptex = noiseTex('#d4c394', ['#bfae80','#e2d5ab','#c9b88a','#a89a76'], 7000, 512, 1);
   ptex.repeat.set(18, 18);
   const ring = new THREE.Mesh(new THREE.RingGeometry(46.8, 51.6, 360, 1), new THREE.MeshStandardMaterial({ map:ptex, roughness:1, polygonOffset:true, polygonOffsetFactor:-2 }));
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.012; ring.receiveShadow = true; scene.add(ring);
+  let snowT, trodT;
+  onLook(x => { if (x && !snowT){ snowT = noiseTex('#e9eef7', ['#dfe6f2','#f6f9ff','#e3e9f4','#ffffff','#d6dfee'], 7000, 512, 1); snowT.repeat.copy(tex.repeat); trodT = noiseTex('#d3d9e6', ['#c3cbdc','#e2e7f1','#cbbfae','#b9c2d4'], 7000, 512, 1); trodT.repeat.copy(ptex.repeat); }
+    land.material.map = x ? snowT : tex; ring.material.map = x ? trodT : ptex; });
   // lake bed (seen at grazing edges)
   const bed = new THREE.Mesh(new THREE.CircleGeometry(50, 64), new THREE.MeshBasicMaterial({ color:0x3b5136 }));
   bed.rotation.x = -Math.PI/2; bed.position.y = -0.6; scene.add(bed);
@@ -486,11 +513,13 @@ const water = new Reflector(new THREE.ShapeGeometry(new THREE.Shape(lakePts(0.4)
   textureWidth: Math.floor(innerWidth*DPR*0.6), textureHeight: Math.floor(innerHeight*DPR*0.6), multisample: 2
 });
 water.rotation.x = -Math.PI/2; water.position.y = -0.07;
+onLook(x => { water.material.uniforms.deep.value.setHex(x ? 0x3a5474 : 0x40583a); water.material.uniforms.color.value.setHex(x ? 0xe6eefb : 0xeef2dc); });
 scene.add(water);
 
 // ---------------- nature ----------------
 const nature = new Batch(), trees = new Batch(), glows = new Batch(), roofB = new Batch();
 const roofMat = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:.85, metalness:0, transparent:true, opacity:1 });
+snowy(roofMat);
 const FOLIAGE = ['#5d8a3a','#6f9a42','#4b7834','#86a64a','#a3ad4c','#7c9d3f','#c2b14f'];
 function addTree(x, z, s=1){
   const h = R(2.8,4.2)*s;
@@ -664,14 +693,14 @@ scene.add(roofB.build(roofMat));
     m4.compose(new THREE.Vector3(x,0,z), q, new THREE.Vector3(s, s*R(.7,1.3), s));
     im.setMatrixAt(k, m4); im.setColorAt(k, col.set(SP(G))); k++;
   }
-  im.receiveShadow = true; scene.add(im);
+  im.receiveShadow = true; scene.add(im); onLook(x => { im.visible = !x; });
   const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 6, 4), new THREE.MeshStandardMaterial({ roughness:.8 }), 520);
   for (let i=0;i<520;i++){
     let x,z,d,th; do { th=R(0,Math.PI*2); d=R(lakeR(th)+1,92); x=Math.cos(th)*d; z=Math.sin(th)*d; } while ((d>46.4&&d<52) || inPav(x,z));
     m4.compose(new THREE.Vector3(x, R(.2,.4), z), q.identity(), new THREE.Vector3(1,1,1));
     fl.setMatrixAt(i, m4); fl.setColorAt(i, col.set(SP(['#f4e3a1','#fff6e0','#f2c6d2','#e8d27a'])));
   }
-  scene.add(fl);
+  scene.add(fl); onLook(x => { fl.visible = !x; });
 }
 
 // ---------------- signboards ----------------
@@ -1308,8 +1337,9 @@ const leaves = (() => {
   const L = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color(), one = new THREE.Vector3(1,1,1), p = new THREE.Vector3();
   const spawn = (l, cx, cz, top) => { l.x = cx + (Math.random()-.5)*36; l.z = cz + (Math.random()-.5)*36; l.y = top ? 5 + Math.random()*6 : Math.random()*10; l.vy = .45 + Math.random()*.5; l.sp = Math.random()*6; l.r = Math.random()*6; };
   for (let i=0;i<N;i++){ const l = {}; spawn(l, 0, 20, false); L.push(l); im.setColorAt(i, col.set(['#d8b24a','#c9a13d','#9fb14a','#e0c068','#b98a34'][i%5])); }
-  im.castShadow = false; scene.add(im);
+  im.castShadow = false; scene.add(im); onLook(x => { im.visible = !x; });
   return (dt, t, cx, cz) => {
+    if (!im.visible) return;
     const w = windU.value;
     for (let i=0;i<N;i++){ const l = L[i];
       l.y -= l.vy*dt; l.x += (Math.sin(t*.8+l.sp)*.4 + w*1.4)*dt; l.z += Math.cos(t*.6+l.sp)*.3*dt; l.r += dt*(1+w);
@@ -1322,6 +1352,56 @@ const leaves = (() => {
     }
     im.instanceMatrix.needsUpdate = true;
   };
+})();
+
+// ---------------- Christmas: falling snow, the big tree, presents, a snowman, lights along the pier ----------------
+const XMAS = (() => {
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const N = isTouch ? 1500 : 2600, pos = new Float32Array(N*3), sd = new Float32Array(N);
+  for (let i=0;i<N;i++){ pos[i*3] = Math.random()*70; pos[i*3+1] = Math.random()*26; pos[i*3+2] = Math.random()*70; sd[i] = Math.random(); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('sd', new THREE.BufferAttribute(sd,1));
+  const flakes = new THREE.Points(geo, new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{ time:timeU, wind:windU, h:{value:innerHeight*DPR} },
+    vertexShader:`attribute float sd; uniform float time, wind, h; varying float vA;
+      void main(){ vec3 p = position; float t = time;
+        p.y -= t*(1.0 + sd*1.1); p.x += t*(.35 + sd*.5) + sin(t*.7 + sd*40.0)*.7 + wind*.8*sin(t*.23 + sd*9.0); p.z += cos(t*.5 + sd*31.0)*.6;
+        vec3 o = vec3(cameraPosition.x - 35.0, -.2, cameraPosition.z - 35.0);
+        p.xz = o.xz + mod(p.xz - o.xz, 70.0); p.y = mod(p.y, 26.0);
+        vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp((.055 + sd*.075) * h / max(d, .1), 1.5, 26.0); vA = smoothstep(.6, 3.0, d) * (1.0 - smoothstep(26.0, 36.0, d)) * .92; }`,
+    fragmentShader:`varying float vA; void main(){ float r = length(gl_PointCoord - .5); float a = smoothstep(.5, .12, r) * vA; if (a < .02) discard; gl_FragColor = vec4(1.0, 1.0, 1.0, a); }` }));
+  flakes.frustumCulled = false; flakes.renderOrder = 6; g.add(flakes);
+  const B = new Batch(), bulbs = [], TREE = { x: -15.6, z: 42.6 }, MAN = { x: 4.9, z: 43.4 };
+  B.add(new THREE.CylinderGeometry(.28,.38,1.1,8), [TREE.x,.5,TREE.z], null, 1, '#5b432c');
+  for (let i=0;i<6;i++){ const r = 2.7 - i*.42; B.add(new THREE.ConeGeometry(r, 1.75, 12), [TREE.x, 1.6 + i*.95, TREE.z], [0,i*.5,0], 1, i%2 ? '#2f6a3c' : '#275c34'); B.add(new THREE.ConeGeometry(r*.44+.05, .77, 12), [TREE.x, 2.12 + i*.95, TREE.z], [0,i*.5,0], 1, '#f3f7ff'); }
+  const COL = ['#ff5a4d','#ffd75e','#5fd07a','#6db7ff','#ff9ad0'];
+  for (let i=0;i<120;i++){ const k = i/120, y = 1.0 + k*6.0, a = k*34, r = 2.62*(1-k*.95) + .08; bulbs.push([TREE.x + Math.cos(a)*r, y, TREE.z + Math.sin(a)*r, i, .085]); }
+  for (let i=0;i<26;i++){ const k = (i+.5)/26, a = i*2.4, r = 2.75*(1-k*.93); B.add(new THREE.SphereGeometry(.17,10,8), [TREE.x + Math.cos(a)*r, 1.0 + k*5.6, TREE.z + Math.sin(a)*r], null, 1, ['#d8392f','#e8b93a','#f3f1ea'][i%3]); }
+  const st = new THREE.Shape(); for (let i=0;i<10;i++){ const a = i/10*Math.PI*2 + Math.PI/2, r = i%2 ? .22 : .52; st[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r, Math.sin(a)*r); }
+  const star = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth:.12, bevelEnabled:false }), new THREE.MeshBasicMaterial({ color:0xffdf70, toneMapped:false })); star.position.set(TREE.x, 7.75, TREE.z); g.add(star);
+  const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:.8 })); sg.position.copy(star.position); sg.scale.set(3.4,3.4,1); g.add(sg);
+  [[1.9,1.3,.8,'#c8342b','#f3d36b'],[2.7,.2,.6,'#2f7d4a','#f6efe0'],[-.2,2.7,.7,'#3e6fb0','#f6efe0'],[1.0,2.4,.5,'#f0e7d2','#c8342b'],[-1.6,2.3,.62,'#8a4fb0','#f3d36b']].forEach(([dx,dz,w,c,r]) => { const x = TREE.x+dx, z = TREE.z+dz;
+    B.add(new THREE.BoxGeometry(w,w*.8,w), [x,w*.4,z], [0,dx,0], 1, c); B.add(new THREE.BoxGeometry(w*1.02,w*.82,w*.18), [x,w*.4,z], [0,dx,0], 1, r); B.add(new THREE.BoxGeometry(w*.18,w*.82,w*1.02), [x,w*.4,z], [0,dx,0], 1, r); for (const q of [-1,1]) B.add(new THREE.SphereGeometry(w*.15,8,6), [x+q*w*.13,w*.86,z], null, [1.2,.7,.7], r); });
+  { const { x, z } = MAN;   // a tooth-white snowman with a green scarf, facing the entrance
+    [[.62,.52],[.46,1.36],[.33,1.98]].forEach(([r,y]) => B.add(new THREE.SphereGeometry(r,18,14), [x,y,z], null, 1, '#f7faff'));
+    const at = (dx,y,dz) => [x + dx, y, z + dz];
+    for (const q of [-1,1]) B.add(new THREE.SphereGeometry(.04,8,6), at(q*.12,2.06,.3), null, 1, '#1e1a16');
+    B.add(new THREE.ConeGeometry(.05,.34,8), at(0,1.97,.45), [Math.PI/2,0,0], 1, '#ea8a34');
+    for (const y of [1.2,1.42,1.62]) B.add(new THREE.SphereGeometry(.04,8,6), at(0,y,.45 - Math.abs(y-1.38)*.28), null, 1, '#1e1a16');
+    B.add(new THREE.TorusGeometry(.34,.075,8,24), [x,1.74,z], [Math.PI/2,0,0], 1, '#3f7d3a'); B.add(new THREE.BoxGeometry(.14,.5,.06), at(.2,1.5,.42), [.1,0,.1], 1, '#3f7d3a');
+    B.add(new THREE.CylinderGeometry(.4,.4,.05,20), [x,2.24,z], null, 1, '#2c2f3a'); B.add(new THREE.CylinderGeometry(.25,.27,.36,20), [x,2.43,z], null, 1, '#2c2f3a'); B.add(new THREE.CylinderGeometry(.272,.275,.08,20), [x,2.3,z], null, 1, '#c8342b');
+    for (const q of [-1,1]) B.add(new THREE.CylinderGeometry(.022,.03,.8,5), [x+q*.72,1.6,z], [0,0,-q*1.05], 1, '#5b432c'); }
+  // strings of lights: both sides of the pier, and between the first lanterns and the shore
+  for (const q of [-1,1]) for (let i=0;i<56;i++){ const u = i/8, sag = Math.sin((u%1)*Math.PI)*.22; bulbs.push([q*1.32, .82 - sag, 10 + i*.5, i, .06]); }
+  for (const q of [-1,1]) for (let z=10; z<=38; z+=4) B.add(new THREE.CylinderGeometry(.03,.04,.85,6), [q*1.32,.45,z], null, 1, '#5c4430');
+  const body = B.build(new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.75 })); g.add(body);
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6), new THREE.MeshBasicMaterial({ toneMapped:false }), bulbs.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
+  bulbs.forEach((b, i) => { m4.makeScale(b[4],b[4],b[4]).setPosition(b[0],b[1],b[2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(COL[b[3]%5])); }); g.add(im);
+  const lamp = new THREE.PointLight(0xffc98a, 0, 16, 1.6); lamp.position.set(TREE.x+1.5, 3, TREE.z+3); scene.add(lamp);
+  const solid = [{ ...TREE, r:2.1 }, { ...MAN, r:.75 }];
+  onLook(x => { g.visible = x; lamp.intensity = x ? 26 : 0; for (const o of solid){ const i = colliders.indexOf(o); if (x && i < 0) colliders.push(o); if (!x && i >= 0) colliders.splice(i, 1); } });
+  let beat = -1;
+  return t => { if (!g.visible) return; star.rotation.y = t*.5; sg.material.opacity = .6 + .25*Math.sin(t*2); const b = Math.floor(t*1.6); if (b === beat) return; beat = b;
+    bulbs.forEach((q, i) => im.setColorAt(i, c.set(COL[q[3]%5]).multiplyScalar((q[3] + b) % 3 ? 1 : .32))); im.instanceColor.needsUpdate = true; };
 })();
 
 // ---------------- the wisdom-tooth character ----------------
@@ -1392,6 +1472,18 @@ function makeTooth(ci, big=false){
   return { root, body, legs, arms, sprout, capePv, capeMat };
 }
 
+// the Santa hat every tooth wears in the Christmas look (gold trim for those who hold the Wisdom Egg)
+const HAT = { red: new THREE.MeshStandardMaterial({ color:0xc62d2a, roughness:.8 }), fur: new THREE.MeshStandardMaterial({ color:0xfbfaf6, roughness:.95 }),
+  gold: new THREE.MeshStandardMaterial({ color:0xf3c94e, roughness:.3, metalness:.5, emissive:0xa67812, emissiveIntensity:.5 }), brim: new THREE.TorusGeometry(.385,.095,10,30), pom: new THREE.SphereGeometry(.125,14,10),
+  cone: (() => { const g = new THREE.CylinderGeometry(.03,.4,.86,22,10,true), p = g.attributes.position; for (let i=0;i<p.count;i++){ const k = (p.getY(i)+.43)/.86, b = Math.max(0,k-.35)/.65; p.setX(i, p.getX(i) + b*b*.46); p.setY(i, p.getY(i) - b*b*.24); } g.computeVertexNormals(); return g; })() };
+function makeHat(){
+  const h = new THREE.Group(), add = (geo, m, x, y) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, 0); q.castShadow = true; h.add(q); return q; };
+  add(HAT.cone, HAT.red, 0, .43); const brim = add(HAT.brim, HAT.fur, 0, .03); brim.rotation.x = Math.PI/2; const pom = add(HAT.pom, HAT.fur, .49, .56);
+  h.position.set(0, 1.2, -.02); h.rotation.set(-.1, 0, -.06); h.userData = { brim, pom }; return h;
+}
+const AVATARS = new Set();
+onLook(() => { for (const a of AVATARS) a.dress(); });
+
 function makeTagTexture(text, me){
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
   c.font = '700 50px "Gowun Dodum",sans-serif';
@@ -1433,12 +1525,17 @@ class Avatar {
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent:true, depthWrite:false, toneMapped:false, opacity:0 }));
     this.bubble.position.y = 2.95; this.bubble.scale.set(.01,.01,1); this.bubble.renderOrder = 11; this.root.add(this.bubble);
     this.name = name; this.walk = 0; this.speed = 0; this.emote = null; this.et = 99; this.sit = false; this.sitAmt = 0; this.air = false; this.heading = Math.PI;
-    scene.add(this.root);
+    scene.add(this.root); AVATARS.add(this); this.dress();
+  }
+  dress(){
+    const x = theme === 'xmas', P = this.parts; if (x && !this.hat){ this.hat = makeHat(); P.body.add(this.hat); }
+    if (this.hat){ this.hat.visible = x; this.hat.userData.brim.material = this.hat.userData.pom.material = this.gold ? HAT.gold : HAT.fur; }
+    P.sprout.visible = !x; this.tagY = x ? 2.2 : 1.98;
   }
   setName(n){ if (n === this.name) return; this.name = n; this.tag.material.map.dispose(); this.tag.material.map = makeTagTexture(n, this.me); this.tag.material.needsUpdate = true; }
   setColor(ci){ if (ci === this.ci) return; this.ci = ci; if (!this.gold) this.parts.capeMat.color.setHex(CAPES[ci] ?? CAPES[0]); }
   setGold(on){
-    on = !!on; if (on === !!this.gold) return; this.gold = on;
+    on = !!on; if (on === !!this.gold) return; this.gold = on; this.dress();
     const P = this.parts, m = P.capeMat;
     if (on){
       m.color.setHex(0xf2c445); m.metalness = .3; m.roughness = .32; m.emissive.setHex(0xa8740e); m.emissiveIntensity = .4;
@@ -1509,9 +1606,9 @@ class Avatar {
     this.bubble.scale.set(1.17*sc, 1.37*sc, 1);
     this.bubble.material.opacity = show ? 1 : Math.max(0, this.bubble.material.opacity - dt*4);
     this.bubble.position.y = 2.95 + (show ? Math.sin(bt*3)*.04 : 0) + P.body.position.y - .05;
-    this.tag.position.y = 1.98 + P.body.position.y - .05;
+    this.tag.position.y = this.tagY + P.body.position.y - .05;
   }
-  dispose(){ for (const s of this.sparks || []) s.material.dispose(); scene.remove(this.root); this.tag.material.map.dispose(); this.tag.material.dispose(); this.bubble.material.dispose(); this.parts.capeMat.dispose(); }
+  dispose(){ AVATARS.delete(this); for (const s of this.sparks || []) s.material.dispose(); scene.remove(this.root); this.tag.material.map.dispose(); this.tag.material.dispose(); this.bubble.material.dispose(); this.parts.capeMat.dispose(); }
 }
 
 // ---------------- ambience: wind, water, 풍경 ----------------
@@ -1873,12 +1970,21 @@ function syncRoom(list){
 })();
 
 // ---------------- music: original piano pieces, played in turn, forever ----------------
-const TRACKS = [
-  { src: 'lake_piano.mp3',   title: '명경지수' },
-  { src: 'lake_piano_3.mp3', title: '달빛 호수' },
-  { src: 'lake_piano_4.mp3', title: '느린 걸음' },
-  { src: 'lake_piano_5.mp3', title: '새벽 물결' },
-];
+const PLAYLIST = {
+  orig: [
+    { src: 'lake_piano.mp3',   title: '명경지수' },
+    { src: 'lake_piano_3.mp3', title: '달빛 호수' },
+    { src: 'lake_piano_4.mp3', title: '느린 걸음' },
+    { src: 'lake_piano_5.mp3', title: '새벽 물결' },
+  ],
+  xmas: [   // one original song and three carols long in the public domain, all arranged for the lake
+    { src: 'xmas_first_snow.mp3',   title: '첫눈 오는 호숫가' },
+    { src: 'xmas_jingle_bells.mp3', title: '징글벨' },
+    { src: 'xmas_bells_waltz.mp3',  title: '메리 크리스마스 종소리 왈츠' },
+    { src: 'xmas_silent_night.mp3', title: '고요한 밤 거룩한 밤' },
+  ],
+};
+let TRACKS = PLAYLIST[theme];
 const Music = {
   el: null, idx: 0, fadeT: null, on: store.get('mk_sound') !== 'off',
   start(){
@@ -1914,6 +2020,20 @@ $('#btnSound').addEventListener('click', () => Music.toggle());
 $('#enterPlace').addEventListener('click', () => { if (nearPlace) openPlace(nearPlace.k); });
 $('#places').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openPlace(b.dataset.k); });
 
+// ---------------- choosing the look ----------------
+function applyTheme(t, first){
+  theme = t === 'orig' ? 'orig' : 'xmas'; const x = theme === 'xmas';
+  for (const f of LOOKS) f(x);
+  document.body.classList.toggle('xmas', x); $('#btnTheme').innerHTML = x ? '🎄<span> 크리스마스</span>' : '🍃<span> 오리지널</span>';
+  document.querySelectorAll('#themePick button').forEach(b => { const on = b.dataset.t === theme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if (first) return;
+  store.set('mk_theme', theme); TRACKS = PLAYLIST[theme];
+  if (Music.el){ Music.setTrack(0); if (Music.on){ Music.el.volume = 0; Music.el.play().catch(() => {}); Music.fadeTo(.85, 1500); } }
+}
+$('#btnTheme').addEventListener('click', () => applyTheme(theme === 'xmas' ? 'orig' : 'xmas'));
+$('#themePick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== theme) applyTheme(b.dataset.t); });
+applyTheme(theme, true);
+
 // ---------------- resize ----------------
 addEventListener('resize', () => {
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
@@ -1927,7 +2047,7 @@ let frameNo = 0;
 function frame(){
   if (state === 'panel' && ++frameNo % 3){ requestAnimationFrame(frame); return; }   // the lake rests while you play
   const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
-  timeU.value = t;
+  timeU.value = t; XMAS(t);
   // wind gusts drive trees, water, leaves and the audio together
   wind.next -= dt;
   if (wind.next <= 0){ wind.target = Math.random() < .22 ? .65 + Math.random()*.35 : .12 + Math.random()*.4; wind.next = 3 + Math.random()*5; }
