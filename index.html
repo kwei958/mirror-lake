@@ -103,8 +103,15 @@
   #entry h2 small{display:block;font:400 14px "Noto Serif KR","Gowun Batang",serif;color:var(--gold);letter-spacing:.3em;margin-bottom:6px}
   #entry p.sub{margin:0 0 20px;font-size:14px;color:var(--ink2)}
   #entry label{display:block;text-align:left;font-size:13px;color:var(--ink2);margin:0 0 6px 2px}
-  #nick{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fffdf5;color:var(--ink);outline:none}
-  #nick:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(63,107,53,.15)}
+  #entry .card{max-height:calc(100dvh - 20px);overflow:auto}
+  #entry #earth{margin:-6px 0 14px;padding:10px 12px;border-radius:12px;background:#f6e3ae;border:1px solid #d9b56a;color:#5d3f0c;font-size:16px;line-height:1.4}
+  #who{display:grid;grid-template-columns:1fr 128px;gap:10px}
+  #entry #pinNote{margin:8px 2px 0;text-align:left;font-size:12.5px;line-height:1.55;color:var(--ink2);word-break:keep-all}
+  #entry #pinNote.bad{color:#b0301f;font-weight:700;font-size:14px}
+  #pin{-webkit-text-security:disc;letter-spacing:.12em}
+  #pin::placeholder{letter-spacing:0;font-size:14px}
+  #nick,#pin{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fffdf5;color:var(--ink);outline:none}
+  #nick:focus,#pin:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(63,107,53,.15)}
   #swatches{display:flex;gap:10px;margin:8px 0 20px 2px}
   #swatches button{width:32px;height:32px;border-radius:50%;border:3px solid #fffdf5;box-shadow:0 0 0 1px var(--line)}
   #swatches button.on{box-shadow:0 0 0 2px var(--ink)}
@@ -250,8 +257,10 @@
   <form class="card" id="entryForm" autocomplete="off">
     <h2><small>明 鏡 止 水</small>명경지수 호숫가</h2>
     <p class="sub">흔들리는 시장 속, 잠시 맑은 물가에 앉아 쉬어 가요</p>
-    <label for="nick">닉네임</label>
-    <input id="nick" maxlength="12" placeholder="호숫가에서 불릴 이름" />
+    <p id="earth"><b>어스 닉네임</b>으로 들어와 주세요</p>
+    <div id="who"><div><label for="nick">닉네임</label><input id="nick" maxlength="12" placeholder="어스 닉네임" /></div>
+    <div><label for="pin">비밀번호 (선택)</label><input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="숫자 4자리" autocomplete="off" /></div></div>
+    <p id="pinNote">비밀번호를 정하면 다른 사람이 이 닉네임으로 들어오는 걸 막아 줘요. 비워 두고 들어가도 돼요. 은행 등에서 쓰는 번호는 넣지 마세요.</p>
     <label style="margin-top:14px">망토 색</label>
     <div id="swatches"></div>
     <label style="margin-top:14px">배경</label>
@@ -1771,17 +1780,78 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 
 // ---------------- entry ----------------
 const BAD_CH = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]', 'g');
+// An optional 4-digit PIN keeps a nickname for one person. There is no server of ours: a slow salted hash (never the PIN) is left on the
+// public relays, so this stops mix-ups and casual use of someone's name, not a determined attacker.
+const LOCK = {
+  fails: 0, until: 0,
+  topic: n => `${NET.root}/lock/${nickHash(n)}`, key: n => 'mk_lock_' + nickHash(n),
+  valid: m => !!m && /^[0-9a-f]{16}$/.test(m.s) && /^[0-9a-f]{64}$/.test(m.h) && Number.isFinite(m.t),
+  saved(n){ try { const m = JSON.parse(store.get(this.key(n)) || 'null'); return this.valid(m) ? m : null; } catch(e){ return null; } },
+  async hash(pin, n, salt){
+    const E = new TextEncoder(), k = await crypto.subtle.importKey('raw', E.encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const b = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: E.encode(salt + n), iterations: 200000 }, k, 256);
+    return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  },
+  put(n, m){ store.set(this.key(n), JSON.stringify(m)); for (const c of NET.clients) if (c.connected) c.publish(this.topic(n), JSON.stringify(m), { retain: true, qos: 1 }); },
+  // what the relays hold for this name: { live, m }
+  look(n){
+    const cs = NET.clients.filter(c => c.connected), t = this.topic(n), got = []; if (!cs.length) return Promise.resolve({ live: false, m: null });
+    return new Promise(res => {
+      let left = cs.length, over = false;
+      const on = (tp, buf) => { if (tp !== t || !buf || !buf.length || buf.length > 300) return; try { const m = JSON.parse(new TextDecoder().decode(buf)); if (this.valid(m)) got.push(m); } catch(e){} };
+      const end = () => { if (over) return; over = true; for (const c of cs){ c.off('message', on); try { c.unsubscribe(t); } catch(e){} }
+        const mine = this.saved(n); got.sort((a, b) => a.t - b.t); res({ live: true, m: (mine && got.find(x => x.h === mine.h)) || got[0] || null }); };
+      for (const c of cs){ c.on('message', on); c.subscribe(t, { qos: 0 }, () => { if (!--left) setTimeout(end, 700); }); }
+      setTimeout(end, 3500);
+    });
+  },
+  // may this visitor use the name? { ok, bad } or { ok, note }
+  async claim(n, pin){
+    if (Date.now() < this.until) return { ok: false, bad: `잠시 쉬었다가 ${Math.ceil((this.until - Date.now())/1000)}초 뒤에 다시 입력해 주세요.` };
+    const mine = this.saved(n), { live, m } = await this.look(n);
+    const make = async () => { const s = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join(''); this.put(n, { s, h: await this.hash(pin, n, s), t: Date.now() }); };
+    if (!live) return { ok: true, note: pin && !mine ? '연결이 불안정해서 비밀번호는 저장하지 못했어요' : '' };
+    if (m && !(mine && mine.h === m.h)){
+      if (!pin) return { ok: false, bad: '비밀번호가 걸린 닉네임이에요. 숫자 4자리를 넣거나 다른 닉네임으로 들어와 주세요.' };
+      if (await this.hash(pin, n, m.s) !== m.h){ if (++this.fails >= 5){ this.fails = 0; this.until = Date.now() + 60000; } return { ok: false, bad: '비밀번호가 맞지 않아요. 다시 확인해 주세요.' }; }
+      this.fails = 0; this.put(n, m); return { ok: true, note: '' };
+    }
+    const base = m || mine;
+    if (base){   // this device already owns the name: refresh the relays, and let a new PIN replace the old one
+      if (pin && await this.hash(pin, n, base.s) !== base.h){ await make(); return { ok: true, note: '비밀번호를 새 번호로 바꿨어요' }; }
+      this.put(n, base); return { ok: true, note: '' };
+    }
+    if (pin){ await make(); return { ok: true, note: '이제 이 닉네임은 비밀번호로 지켜져요' }; }
+    return { ok: true, note: '' };
+  }
+};
+const PIN_NOTE = $('#pinNote').textContent;
+function pinSay(msg){ const p = $('#pinNote'); p.textContent = msg || (LOCK.saved(cleanName($('#nick').value)) ? '이 기기에 비밀번호가 기억돼 있어요. 비워 두고 들어가면 되고, 새 숫자를 넣으면 비밀번호가 바뀌어요.' : PIN_NOTE); p.classList.toggle('bad', !!msg); }
+$('#pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); pinSay(''); });
+$('#nick').addEventListener('input', () => pinSay(''));
 const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 {
   const sw = $('#swatches');
   CAPE_CSS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.title = '망토 색'; b.classList.toggle('on', i === myColor); b.addEventListener('click', () => { myColor = i; sw.querySelectorAll('button').forEach((x,j) => x.classList.toggle('on', j === i)); }); sw.appendChild(b); });
   $('#nick').value = myName;
+  pinSay(''); let entering = false;
   $('#entryForm').addEventListener('submit', async e => {
     e.preventDefault();
     const n = cleanName($('#nick').value);
     if (!n){ $('#nick').focus(); $('#nick').placeholder = '닉네임을 입력해 주세요'; return; }
-    myName = n; store.set('mk_name', n); store.set('mk_color', String(myColor));
+    const pin = $('#pin').value; if (pin && !/^\d{4}$/.test(pin)){ pinSay('비밀번호는 숫자 4자리로 넣어 주세요. 비워 두어도 돼요.'); $('#pin').focus(); return; }
+    if (entering) return; entering = true;
     if (Music.on) Music.start();
+    let note = '';
+    if (n !== myName || pin || !NET.entered){
+      const label = $('#go').textContent; $('#go').disabled = true; $('#go').textContent = '닉네임을 확인하는 중…';
+      let r; try { await netSettled(); r = await LOCK.claim(n, pin); } catch(err){ r = { ok: true, note: pin ? '비밀번호는 저장하지 못했어요' : '' }; }
+      $('#go').disabled = false; $('#go').textContent = label;
+      if (!r.ok){ entering = false; pinSay(r.bad); $('#pin').value = ''; $('#pin').focus(); return; }
+      note = r.note;
+    }
+    entering = false; $('#pin').value = '';
+    myName = n; store.set('mk_name', n); store.set('mk_color', String(myColor));
     if (!NET.entered){
       $('#go').disabled = true; $('#go').textContent = '호숫가 자리를 확인하는 중…';
       await netSettled();
@@ -1796,12 +1866,13 @@ const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').
     const firstEnter = state === 'intro';
     updateWisdom(false); subscribeWisdom(); me.setGold(store.get(goldKey()) === '1');
     state = 'play'; lastSent = ''; sendPresence(true); updateCount();
+    if (note) setTimeout(() => toast('🔒 ' + note), 600);
     if (firstEnter) setTimeout(() => {
       praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 오락실과 뉴스 게시판, 신고가 순위판도 들러 보세요');
       praise('egghint', '호수에서 오래 머물 경우 이스터에그를 발견하게 될지도 모릅니다', '서두르지 않는 마음에게만 보이는 선물이에요', { repeat: true });
     }, 1800);
   });
-  $('#btnName').addEventListener('click', () => { state = 'menu'; keys.clear(); $('#entry').classList.remove('hide'); $('#go').textContent = '바꾸기'; setTimeout(() => $('#nick').focus(), 50); });
+  $('#btnName').addEventListener('click', () => { state = 'menu'; keys.clear(); $('#entry').classList.remove('hide'); $('#go').textContent = '바꾸기'; $('#pin').value = ''; pinSay(''); setTimeout(() => $('#nick').focus(), 50); });
 }
 
 // ---------------- people by the lake: link-based realtime (MQTT relay) + Claude room fallback ----------------
@@ -1978,16 +2049,17 @@ const PLAYLIST = {
     { src: 'lake_piano_5.mp3', title: '새벽 물결' },
   ],
   xmas: [   // one original song and three carols long in the public domain, all arranged for the lake
-    { src: 'xmas_first_snow.mp3',   title: '첫눈 오는 호숫가' },
     { src: 'xmas_jingle_bells.mp3', title: '징글벨' },
     { src: 'xmas_bells_waltz.mp3',  title: '메리 크리스마스 종소리 왈츠' },
     { src: 'xmas_silent_night.mp3', title: '고요한 밤 거룩한 밤' },
+    { src: 'xmas_first_snow.mp3',   title: '첫눈 오는 호숫가' },
   ],
 };
 let TRACKS = PLAYLIST[theme];
 const Music = {
   el: null, idx: 0, fadeT: null, on: store.get('mk_sound') !== 'off',
   start(){
+    this.sync();
     if (!this.el){
       const a = this.el = new Audio(); a.preload = 'auto'; a.volume = 0;
       a.addEventListener('ended', () => this.next());
@@ -1996,21 +2068,22 @@ const Music = {
     }
     if (this.on){ this.el.play().catch(() => {}); this.fadeTo(.85, 2500); }
   },
+  sync(){ TRACKS = PLAYLIST[theme]; if (this.el && !TRACKS.some(t => this.el.src.endsWith('/' + t.src))) this.setTrack(0); },   // never play the other look's music
   setTrack(i){
     this.idx = (i + TRACKS.length) % TRACKS.length;
     this.el.src = TRACKS[this.idx].src;
     $('#btnSound').title = `지금 흐르는 곡: ${TRACKS[this.idx].title}`;
     if (this.on) toast(`♪ ${TRACKS[this.idx].title}`);
   },
-  next(){ this.setTrack(this.idx + 1); if (this.on){ this.el.volume = .85; this.el.play().catch(() => {}); } },
+  next(){ this.sync(); this.setTrack(this.idx + 1); if (this.on){ this.el.volume = .85; this.el.play().catch(() => {}); } },
   fadeTo(v, ms){
     clearInterval(this.fadeT); const a = this.el, v0 = a.volume, t0 = performance.now();
     this.fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = v0 + (v - v0) * k; if (k >= 1){ clearInterval(this.fadeT); if (v === 0) a.pause(); } }, 50);
   },
   toggle(){
-    this.on = !this.on; store.set('mk_sound', this.on ? 'on' : 'off');
+    this.on = !this.on; store.set('mk_sound', this.on ? 'on' : 'off'); this.sync();
     if (!this.el){ if (this.on && state !== 'intro') this.start(); }
-    else if (this.on){ this.el.play().catch(() => {}); this.fadeTo(.85, 800); }
+    else if (this.on){ this.el.play().catch(() => {}); this.fadeTo(.85, 800); toast(`♪ ${TRACKS[this.idx].title}`); }
     else this.fadeTo(0, 500);
     $('#btnSound').textContent = this.on ? '🔊' : '🔇';
   }
