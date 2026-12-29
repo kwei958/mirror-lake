@@ -178,9 +178,9 @@
   #eggCard .esub{margin-top:7px;font-size:12.5px;color:#e9d39a;opacity:.85;word-break:keep-all}
   @keyframes eshine{from{background-position:120% 0}to{background-position:-100% 0}}
   #jumpFloat{display:none}
-  #themePick{margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #themePick button{border:1.5px solid var(--line);background:#fffdf5;border-radius:12px;padding:10px 6px;min-height:44px;font-size:15px;color:var(--ink)}
-  #themePick button.on{background:var(--ink);color:#fbf6e6;border-color:var(--ink)}
+  #themePick,#musicPick{margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #themePick button,#musicPick button{border:1.5px solid var(--line);background:#fffdf5;border-radius:12px;padding:10px 6px;min-height:44px;font-size:15px;color:var(--ink)}
+  #themePick button.on,#musicPick button.on{background:var(--ink);color:#fbf6e6;border-color:var(--ink)}
   #enterPlace{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:26;display:none;border:2px solid #b8913a;border-radius:18px;padding:16px 28px;min-height:60px;animation:callin 1.6s ease-in-out infinite;
     background:#fcf1cf;color:var(--ink);font:700 20px "Gowun Batang",serif;box-shadow:0 10px 34px rgba(60,44,8,.38);white-space:nowrap}
   @keyframes callin{50%{box-shadow:0 10px 34px rgba(60,44,8,.38),0 0 0 7px rgba(240,205,110,.5)}}
@@ -265,11 +265,13 @@
     <div id="swatches"></div>
     <label style="margin-top:14px">배경</label>
     <div id="themePick"><button type="button" data-t="xmas">🎄 크리스마스</button><button type="button" data-t="orig">🍃 오리지널</button></div>
+    <label>음악</label>
+    <div id="musicPick"><button type="button" data-m="piano">🎹 잔잔한 피아노</button><button type="button" data-m="club">🎧 클럽 뮤직</button></div>
     <div id="fullMsg">호수가 만석입니다.<br>잠시 후 다시 방문해 주세요.</div>
     <button id="go" type="submit">호숫가로 들어가기</button>
     <div id="capNote"></div>
-    <p class="tip">방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>고른 배경에 맞는 음악 네 곡이 차례로 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
-    <p class="credit">음악: 위즈덤투스 피아노곡과 캐롤 피아노 편곡 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0)</p>
+    <p class="tip">방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>피아노는 배경에 맞는 네 곡이, 클럽 뮤직은 10분짜리 재즈 하우스가 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
+    <p class="credit">음악: 위즈덤투스 피아노곡과 캐롤 피아노 편곡, 재즈 하우스 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 색소폰·트럼펫·베이스·기타 음색 tonejs-instruments (N. Brosowsky, CC BY 3.0)</p>
   </form>
 </div>
 
@@ -2054,8 +2056,13 @@ const PLAYLIST = {
     { src: 'xmas_silent_night.mp3?v=2', title: '고요한 밤 거룩한 밤' },
     { src: 'xmas_first_snow.mp3?v=2',   title: '첫눈 오는 호숫가' },
   ],
+  club: [   // ten minutes of soulful jazz house, on repeat; picked at the door, whatever the look
+    { src: 'club_jazz_house.mp3', title: '호숫가 클럽 · 재즈 하우스' },
+  ],
 };
-let TRACKS = PLAYLIST[theme];
+let musicPick = store.get('mk_music') === 'club' ? 'club' : 'piano';
+const playlist = () => PLAYLIST[musicPick === 'club' ? 'club' : theme];
+let TRACKS = playlist();
 const Music = {
   el: null, idx: 0, fadeT: null, on: store.get('mk_sound') !== 'off',
   start(){
@@ -2068,7 +2075,7 @@ const Music = {
     }
     if (this.on){ this.el.play().catch(() => {}); this.fadeTo(.85, 2500); }
   },
-  sync(){ TRACKS = PLAYLIST[theme]; if (this.el && !TRACKS.some(t => this.el.src.endsWith('/' + t.src))) this.setTrack(0); },   // never play the other look's music
+  sync(){ TRACKS = playlist(); if (this.el && !TRACKS.some(t => this.el.src.endsWith('/' + t.src))) this.setTrack(0); },   // never play the other look's music
   setTrack(i){
     this.idx = (i + TRACKS.length) % TRACKS.length;
     this.el.src = TRACKS[this.idx].src;
@@ -2100,9 +2107,19 @@ function applyTheme(t, first){
   document.body.classList.toggle('xmas', x); $('#btnTheme').innerHTML = x ? '🎄<span> 크리스마스</span>' : '🍃<span> 오리지널</span>';
   document.querySelectorAll('#themePick button').forEach(b => { const on = b.dataset.t === theme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (first) return;
-  store.set('mk_theme', theme); TRACKS = PLAYLIST[theme];
-  if (Music.el){ Music.setTrack(0); if (Music.on){ Music.el.volume = 0; Music.el.play().catch(() => {}); Music.fadeTo(.85, 1500); } }
+  store.set('mk_theme', theme); changeMusic();
 }
+function changeMusic(){   // start the new list from the top, unless the same one is already playing
+  const same = TRACKS === playlist(); TRACKS = playlist();
+  if (Music.el && !same){ Music.setTrack(0); if (Music.on){ Music.el.volume = 0; Music.el.play().catch(() => {}); Music.fadeTo(.85, 1500); } }
+}
+function pickMusic(m, first){
+  musicPick = m === 'club' ? 'club' : 'piano';
+  document.querySelectorAll('#musicPick button').forEach(b => { const on = b.dataset.m === musicPick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if (!first){ store.set('mk_music', musicPick); changeMusic(); }
+}
+$('#musicPick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== musicPick) pickMusic(b.dataset.m); });
+pickMusic(musicPick, true);
 $('#btnTheme').addEventListener('click', () => applyTheme(theme === 'xmas' ? 'orig' : 'xmas'));
 $('#themePick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== theme) applyTheme(b.dataset.t); });
 applyTheme(theme, true);
