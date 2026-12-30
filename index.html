@@ -130,7 +130,7 @@
     #brand h1 small{display:none}
     #tools .seg span{display:none}
     #asof{display:none}
-    #btnTheme span{display:none}
+    #btnTheme span,#places span{display:none}
     #places{order:3;gap:5px}
     #places .iconbtn{padding:0 9px;font-size:13px}
     #tools{align-items:flex-end}
@@ -186,6 +186,7 @@
   @keyframes callin{50%{box-shadow:0 10px 34px rgba(60,44,8,.38),0 0 0 7px rgba(240,205,110,.5)}}
   @media(prefers-reduced-motion:reduce){#enterPlace{animation:none}}
   #enterPlace.show{display:block}
+  #places .todo{position:relative}#places .todo::after{content:"";position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#c0392b}
   #enterPlace:hover{background:#fff8e2}
   body.touch #jumpFloat{display:flex;position:fixed;right:14px;bottom:96px;z-index:6;width:62px;height:62px;border-radius:50%;flex-direction:column;align-items:center;justify-content:center;gap:0;
     border:1px solid var(--line);background:var(--paper2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:var(--shadow);color:var(--ink);padding:0;touch-action:manipulation}
@@ -225,7 +226,7 @@
     <button class="iconbtn" id="btnSound" title="소리 켜기/끄기">🔊</button>
   </div>
   <div class="row" id="places">
-    <button class="iconbtn" data-k="arcade">오락실</button><button class="iconbtn" data-k="news">뉴스</button><button class="iconbtn" data-k="highs">신고가</button>
+    <button class="iconbtn" data-k="arcade">오락실</button><button class="iconbtn" data-k="news">뉴스</button><button class="iconbtn" data-k="highs">신고가</button><button class="iconbtn" data-k="grove"><span>지수 </span>맞히기</button>
   </div>
   <div class="seg card" id="periods">
     <span>호수 위 지수</span>
@@ -279,7 +280,8 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createPanel, loadFeed, FEED, headlines, ago } from './play.js?v=5';
+import { createPanel, loadFeed, FEED, headlines, ago } from './play.js?v=6';
+import * as GV from './grove.js?v=1';
 
 const MARKET = {"sp":[["2025-11-03",6851.97],["2025-11-04",6771.55],["2025-11-05",6796.29],["2025-11-06",6720.32],["2025-11-07",6728.8],["2025-11-10",6832.43],["2025-11-11",6846.61],["2025-11-12",6850.92],["2025-11-13",6737.49],["2025-11-14",6734.11],["2025-11-17",6672.41],["2025-11-18",6617.32],["2025-11-19",6642.16],["2025-11-20",6538.76],["2025-11-21",6602.99],["2025-11-24",6705.12],["2025-11-25",6765.88],["2025-11-26",6812.61],["2025-11-28",6849.09],["2025-12-01",6812.63],["2025-12-02",6829.37],["2025-12-03",6849.72],["2025-12-04",6857.12],["2025-12-05",6870.4],["2025-12-08",6846.51],["2025-12-09",6840.51],["2025-12-10",6886.68],["2025-12-11",6901.0],["2025-12-12",6827.41],["2025-12-15",6816.51],["2025-12-16",6800.26],["2025-12-17",6721.43],["2025-12-18",6774.76],["2025-12-19",6834.5],["2025-12-22",6878.49],["2025-12-23",6909.79],["2025-12-24",6932.05],["2025-12-26",6929.94],["2025-12-29",6905.74],["2025-12-30",6896.24],["2025-12-31",6845.5],["2026-01-02",6858.47],["2026-01-05",6902.05],["2026-01-06",6944.82],["2026-01-07",6920.93],["2026-01-08",6921.46],["2026-01-09",6966.28],["2026-01-12",6977.27],["2026-01-13",6963.74],["2026-01-14",6926.6],["2026-01-15",6944.47],["2026-01-16",6940.01],["2026-01-20",6796.86],["2026-01-21",6875.62],["2026-01-22",6913.35],["2026-01-23",6915.61],["2026-01-26",6950.23],["2026-01-27",6978.6],["2026-01-28",6978.03],["2026-01-29",6969.01],["2026-01-30",6939.03],["2026-02-02",6976.44],["2026-02-03",6917.81],["2026-02-04",6882.72],["2026-02-05",6798.4],["2026-02-06",6932.3],["2026-02-09",6964.82],["2026-02-10",6941.81],["2026-02-11",6941.47],["2026-02-12",6832.76],["2026-02-13",6836.17],["2026-02-17",6843.22],["2026-02-18",6881.31],["2026-02-19",6861.89],["2026-02-20",6909.51],["2026-02-23",6837.75],["2026-02-24",6890.07],["2026-02-25",6946.13],["2026-02-26",6908.86],["2026-02-27",6878.88],["2026-03-02",6881.62],["2026-03-03",6816.63],["2026-03-04",6869.5],["2026-03-05",6830.71],["2026-03-06",6740.02],["2026-03-09",6795.99],["2026-03-10",6781.48],["2026-03-11",6775.8],["2026-03-12",6672.62],["2026-03-13",6632.19],["2026-03-16",6699.38],["2026-03-17",6716.09],["2026-03-18",6624.7],["2026-03-19",6606.49],["2026-03-20",6506.48],["2026-03-23",6581.0],["2026-03-24",6556.37],["2026-03-25",6591.9],["2026-03-26",6477.16],["2026-03-27",6368.85],["2026-03-30",6343.72],["2026-03-31",6528.52],["2026-04-01",6575.32],["2026-04-02",6582.69],["2026-04-06",6611.83],["2026-04-07",6616.85],["2026-04-08",6782.81],["2026-04-09",6824.66],["2026-04-10",6816.89],["2026-04-13",6886.24],["2026-04-14",6967.38],["2026-04-15",7022.95],["2026-04-16",7041.28],["2026-04-17",7126.06],["2026-04-20",7109.14],["2026-04-21",7064.01],["2026-04-22",7137.9],["2026-04-23",7108.4],["2026-04-24",7165.08],["2026-04-27",7173.91],["2026-04-28",7138.8],["2026-04-29",7135.95],["2026-04-30",7209.01],["2026-05-01",7230.12],["2026-05-04",7200.75],["2026-05-05",7259.22],["2026-05-06",7365.12],["2026-05-07",7337.11],["2026-05-08",7398.93],["2026-05-11",7412.84],["2026-05-12",7400.96],["2026-05-13",7444.25],["2026-05-14",7501.24],["2026-05-15",7408.5],["2026-05-18",7403.05],["2026-05-19",7353.61],["2026-05-20",7432.97],["2026-05-21",7445.72],["2026-05-22",7473.47],["2026-05-26",7519.12],["2026-05-27",7520.36],["2026-05-28",7563.63],["2026-05-29",7580.06],["2026-06-01",7599.96],["2026-06-02",7609.78],["2026-06-03",7553.68],["2026-06-04",7584.31],["2026-06-05",7383.74],["2026-06-08",7405.73],["2026-06-09",7386.65],["2026-06-10",7266.99],["2026-06-11",7394.3],["2026-06-12",7431.46],["2026-06-15",7554.29],["2026-06-16",7511.35],["2026-06-17",7420.1],["2026-06-18",7500.58],["2026-06-22",7472.79],["2026-06-23",7365.46],["2026-06-24",7358.22],["2026-06-25",7357.49],["2026-06-26",7354.02],["2026-06-29",7440.43],["2026-06-30",7499.36],["2026-07-01",7483.23],["2026-07-02",7483.24],["2026-07-06",7537.43],["2026-07-07",7503.85],["2026-07-08",7482.71],["2026-07-09",7543.64],["2026-07-10",7575.39],["2026-07-13",7515.34],["2026-07-14",7543.59],["2026-07-15",7572.4],["2026-07-16",7533.77],["2026-07-17",7457.69],["2026-07-20",7443.28],["2026-07-21",7509.2],["2026-07-22",7498.96],["2026-07-23",7408.3],["2026-07-24",7411.98],["2026-07-27",7413.18],["2026-07-28",7428.78],["2026-07-29",7316.15],["2026-07-30",7437.63],["2026-07-31",7489.72],["2026-08-03",7600.5],["2026-08-04",7736.52],["2026-08-05",7723.55],["2026-08-06",7709.96],["2026-08-07",7757.64],["2026-08-10",7753.11],["2026-08-11",7728.2],["2026-08-12",7748.5],["2026-08-13",7798.99],["2026-08-14",7785.76],["2026-08-17",7745.06],["2026-08-18",7691.76],["2026-08-19",7707.98],["2026-08-20",7641.16],["2026-08-21",7674.37],["2026-08-24",7652.86],["2026-08-25",7677.28],["2026-08-26",7675.7],["2026-08-27",7730.99],["2026-08-28",7711.76],["2026-08-31",7686.14],["2026-09-01",7631.47],["2026-09-02",7666.6],["2026-09-03",7747.71],["2026-09-04",7718.6],["2026-09-08",7673.52],["2026-09-09",7636.36],["2026-09-10",7591.7],["2026-09-11",7656.98],["2026-09-14",7619.98],["2026-09-15",7585.73],["2026-09-16",7551.81],["2026-09-17",7637.76],["2026-09-18",7650.5],["2026-09-21",7764.7],["2026-09-22",7764.64],["2026-09-23",7706.03],["2026-09-24",7704.13],["2026-09-25",7743.41],["2026-09-28",7683.69],["2026-09-29",7670.84],["2026-09-30",7651.54],["2026-10-01",7666.45],["2026-10-02",7722.72],["2026-10-05",7773.95],["2026-10-06",7818.93],["2026-10-07",7801.77],["2026-10-08",7765.36],["2026-10-09",7811.54],["2026-10-12",7807.24],["2026-10-13",7805.45],["2026-10-14",7718.94],["2026-10-15",7744.06],["2026-10-16",7659.44],["2026-10-19",7690.73],["2026-10-20",7712.57],["2026-10-21",7757.17],["2026-10-22",7663.43],["2026-10-23",7623.68],["2026-10-26",7676.77],["2026-10-27",7722.6],["2026-10-28",7743.98],["2026-10-29",7720.39],["2026-10-30",7580.07],["2026-11-02",7541.4],["2026-11-03",7568.92],["2026-11-04",7688.62],["2026-11-05",7353.73],["2026-11-06",7376.86],["2026-11-09",7549.94],["2026-11-10",7520.93],["2026-11-11",7619.38],["2026-11-12",7592.4],["2026-11-13",7561.67],["2026-11-16",7416.59],["2026-11-17",7340.53],["2026-11-18",7323.63]],"nq":[["2025-11-03",25972.94],["2025-11-04",25435.7],["2025-11-05",25620.03],["2025-11-06",25130.04],["2025-11-07",25059.81],["2025-11-10",25611.74],["2025-11-11",25533.49],["2025-11-12",25517.33],["2025-11-13",24993.46],["2025-11-14",25008.24],["2025-11-17",24799.92],["2025-11-18",24503.1],["2025-11-19",24640.52],["2025-11-20",24054.38],["2025-11-21",24239.57],["2025-11-24",24873.85],["2025-11-25",25018.36],["2025-11-26",25236.94],["2025-11-28",25434.89],["2025-12-01",25342.85],["2025-12-02",25555.86],["2025-12-03",25606.54],["2025-12-04",25581.7],["2025-12-05",25692.05],["2025-12-08",25627.95],["2025-12-09",25668.69],["2025-12-10",25776.44],["2025-12-11",25686.68],["2025-12-12",25196.73],["2025-12-15",25067.26],["2025-12-16",25132.94],["2025-12-17",24647.61],["2025-12-18",25019.37],["2025-12-19",25346.18],["2025-12-22",25461.7],["2025-12-23",25587.83],["2025-12-24",25656.15],["2025-12-26",25644.39],["2025-12-29",25525.56],["2025-12-30",25462.56],["2025-12-31",25249.85],["2026-01-02",25206.17],["2026-01-05",25401.32],["2026-01-06",25639.71],["2026-01-07",25653.9],["2026-01-08",25507.1],["2026-01-09",25766.26],["2026-01-12",25787.66],["2026-01-13",25741.95],["2026-01-14",25465.94],["2026-01-15",25547.08],["2026-01-16",25529.26],["2026-01-20",24987.57],["2026-01-21",25326.58],["2026-01-22",25518.35],["2026-01-23",25605.47],["2026-01-26",25713.21],["2026-01-27",25939.74],["2026-01-28",26022.79],["2026-01-29",25884.3],["2026-01-30",25552.39],["2026-02-02",25738.61],["2026-02-03",25338.62],["2026-02-04",24891.24],["2026-02-05",24548.69],["2026-02-06",25075.77],["2026-02-09",25268.14],["2026-02-10",25127.64],["2026-02-11",25201.26],["2026-02-12",24687.61],["2026-02-13",24732.73],["2026-02-17",24701.6],["2026-02-18",24898.87],["2026-02-19",24797.34],["2026-02-20",25012.62],["2026-02-23",24708.94],["2026-02-24",24977.04],["2026-02-25",25329.04],["2026-02-26",25034.37],["2026-02-27",24960.04],["2026-03-02",24992.6],["2026-03-03",24720.08],["2026-03-04",25093.68],["2026-03-05",25020.41],["2026-03-06",24643.01],["2026-03-09",24967.25],["2026-03-10",24956.47],["2026-03-11",24965.01],["2026-03-12",24533.58],["2026-03-13",24380.73],["2026-03-16",24655.34],["2026-03-17",24780.42],["2026-03-18",24425.09],["2026-03-19",24355.28],["2026-03-20",23898.15],["2026-03-23",24188.59],["2026-03-24",24002.45],["2026-03-25",24162.98],["2026-03-26",23586.99],["2026-03-27",23132.77],["2026-03-30",22953.38],["2026-03-31",23740.19],["2026-04-01",24019.99],["2026-04-02",24045.53],["2026-04-06",24192.17],["2026-04-07",24202.37],["2026-04-08",24903.17],["2026-04-09",25082.09],["2026-04-10",25116.34],["2026-04-13",25383.72],["2026-04-14",25842.0],["2026-04-15",26204.58],["2026-04-16",26333.0],["2026-04-17",26672.43],["2026-04-20",26590.34],["2026-04-21",26479.47],["2026-04-22",26937.27],["2026-04-23",26782.62],["2026-04-24",27303.67],["2026-04-27",27305.68],["2026-04-28",27029.01],["2026-04-29",27186.99],["2026-04-30",27452.12],["2026-05-01",27710.36],["2026-05-04",27651.82],["2026-05-05",28015.06],["2026-05-06",28599.17],["2026-05-07",28563.95],["2026-05-08",29234.99],["2026-05-11",29320.66],["2026-05-12",29064.8],["2026-05-13",29366.94],["2026-05-14",29580.3],["2026-05-15",29125.2],["2026-05-18",28994.37],["2026-05-19",28818.84],["2026-05-20",29297.7],["2026-05-21",29357.27],["2026-05-22",29481.64],["2026-05-26",30001.32],["2026-05-27",29973.57],["2026-05-28",30223.89],["2026-05-29",30333.18],["2026-06-01",30513.86],["2026-06-02",30660.6],["2026-06-03",30571.24],["2026-06-04",30407.81],["2026-06-05",28957.6],["2026-06-08",29414.26],["2026-06-09",29084.5],["2026-06-10",28508.03],["2026-06-11",29446.18],["2026-06-12",29635.95],["2026-06-15",30543.92],["2026-06-16",29968.13],["2026-06-17",29670.95],["2026-06-18",30406.19],["2026-06-22",30347.08],["2026-06-23",29347.27],["2026-06-24",29220.06],["2026-06-25",29440.32],["2026-06-26",29118.24],["2026-06-29",29774.75],["2026-06-30",30276.35],["2026-07-01",29809.13],["2026-07-02",29329.21],["2026-07-06",29697.87],["2026-07-07",29173.02],["2026-07-08",29252.56],["2026-07-09",29727.1],["2026-07-10",29825.11],["2026-07-13",29264.1],["2026-07-14",29586.29],["2026-07-15",29502.6],["2026-07-16",29025.77],["2026-07-17",28592.66],["2026-07-20",28604.23],["2026-07-21",29155.18],["2026-07-22",28998.1],["2026-07-23",28454.81],["2026-07-24",28128.34],["2026-07-27",28039.21],["2026-07-28",27763.13],["2026-07-29",27192.31],["2026-07-30",28106.35],["2026-07-31",28274.2],["2026-08-03",28776.8],["2026-08-04",29733.16],["2026-08-05",29487.79],["2026-08-06",29373.33],["2026-08-07",29722.3],["2026-08-10",29621.8],["2026-08-11",29525.48],["2026-08-12",29742.6],["2026-08-13",30084.5],["2026-08-14",30046.14],["2026-08-17",29995.38],["2026-08-18",29490.96],["2026-08-19",29426.02],["2026-08-20",29213.16],["2026-08-21",29308.86],["2026-08-24",29023.18],["2026-08-25",29209.23],["2026-08-26",29224.52],["2026-08-27",29641.56],["2026-08-28",29433.43],["2026-08-31",29456.97],["2026-09-01",29077.22],["2026-09-02",29143.33],["2026-09-03",29482.32],["2026-09-04",29544.16],["2026-09-08",29507.7],["2026-09-09",29421.55],["2026-09-10",29103.51],["2026-09-11",29368.44],["2026-09-14",29127.16],["2026-09-15",28937.84],["2026-09-16",28945.06],["2026-09-17",29446.98],["2026-09-18",29644.17],["2026-09-21",30482.35],["2026-09-22",30732.4],["2026-09-23",30470.29],["2026-09-24",30478.86],["2026-09-25",30608.13],["2026-09-28",30276.81],["2026-09-29",30339.33],["2026-09-30",30408.5],["2026-10-01",30501.56],["2026-10-02",30807.93],["2026-10-05",31076.44],["2026-10-06",31224.69],["2026-10-07",31160.08],["2026-10-08",30725.81],["2026-10-09",30883.15],["2026-10-12",30664.7],["2026-10-13",30569.48],["2026-10-14",29950.82],["2026-10-15",29935.59],["2026-10-16",29187.55],["2026-10-19",29529.34],["2026-10-20",29490.28],["2026-10-21",29822.52],["2026-10-22",28958.69],["2026-10-23",28957.53],["2026-10-26",29273.4],["2026-10-27",29651.44],["2026-10-28",29813.16],["2026-10-29",29402.51],["2026-10-30",28384.85],["2026-11-02",27989.82],["2026-11-03",28180.26],["2026-11-04",28437.17],["2026-11-05",26629.81],["2026-11-06",26989.99],["2026-11-09",27907.63],["2026-11-10",27740.8],["2026-11-11",28374.25],["2026-11-12",28289.19],["2026-11-13",27943.74],["2026-11-16",27197.15],["2026-11-17",27001.78],["2026-11-18",27116.26],["2026-11-19",26517.05]]};
 async function loadMarket(){
@@ -843,12 +845,14 @@ function checkJokes(){
 const PLACES = [
   { k: 'arcade', x: -8.2, z: 43.6, r: 1.75, label: '오락실 들어가기' },
   { k: 'news', x: 7.6, z: 42.6, r: 1.1, label: '오늘의 헤드라인 보기' },
-  { k: 'highs', x: 11.6, z: 44.6, r: 1.1, label: '52주 신고가 보기' },
+  { k: 'highs', x: 16.6, z: 44.4, r: 1.1, label: '52주 신고가 보기' },
+  { k: 'grove', x: 11.6, z: 44.6, r: 1.1, label: '내일의 지수 맞히기' },
 ];
-let nearPlace = null;
+let nearPlace = null; const TREEDOOR = { k: 'grove', label: '내 나무 돌보기' };
 const panel = createPanel({ store,
   onOpen: () => { if (!me || state !== 'play') return false; state = 'panel'; keys.clear(); $('#enterPlace').classList.remove('show'); },
-  onClose: () => { state = 'play'; keys.clear(); nearPlace = null; } });
+  onClose: () => { state = 'play'; keys.clear(); nearPlace = null; if (Grove.fx){ Grove.sprinkle(); Grove.fx = false; } },
+  grove: { state: () => Grove.s, sp: () => MARKET.sp, today: () => todayKey(), last: () => Grove.last, pick: d => Grove.pick(d), water: () => Grove.water(), ready: () => Grove.fresh() } });
 function openPlace(k){ panel.open(k); }
 const cut = (c, t, w) => { if (c.measureText(t).width <= w) return t; while (t && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
 function drawPlace(P){
@@ -865,6 +869,12 @@ function drawPlace(P){
     if (!H || !H.list.length){ c.fillStyle = '#55704b'; c.font = '44px ' + sans; c.fillText(H ? '오늘은 아직 신고가가 없어요' : '기록을 기다리는 중이에요', 44, 260); }
     else H.list.slice(0, 5).forEach((x, i) => { const y = 196 + i*100; c.fillStyle = '#a5761e'; c.font = '700 46px ' + serif; c.fillText(i+1, 48, y); c.fillStyle = '#2b3a24'; c.font = '700 50px ' + serif; c.fillText(x.s, 120, y);
       c.fillStyle = '#55704b'; c.font = '34px ' + sans; c.fillText(cut(c, x.n, w-700), 320, y); c.textAlign = 'right'; c.fillStyle = x.c >= 0 ? '#c0392b' : '#2d5fa8'; c.font = '700 44px ' + sans; c.fillText((x.c >= 0 ? '+' : '') + x.c.toFixed(1) + '%', w-44, y); c.fillStyle = '#2b3a24'; c.font = '40px ' + sans; c.fillText('$' + x.p.toFixed(2), w-210, y); c.textAlign = 'left'; });
+  } else if (P.k === 'grove'){
+    const sp = MARKET.sp, [bd, bv] = sp[sp.length-1], s = Grove.s, mine = s && s.g && s.g.b === bd ? s.g.d : 0, k = GV.crowd(sp), open = GV.isOpen(sp);
+    c.fillStyle = '#27566b'; c.fillRect(0, 0, w, 132); c.fillStyle = '#eef8fb'; c.font = '700 66px ' + serif; c.fillText('내일의 지수', 44, 70); c.font = '36px ' + sans; c.textAlign = 'right'; c.fillText(GV.koDate(GV.target(sp)) + ' 미국장', w-44, 74);
+    c.textAlign = 'center'; c.fillStyle = '#2b3a24'; c.font = '700 58px ' + serif; c.fillText('S&P 500, 오를까요 내릴까요?', w/2, 220); c.fillStyle = '#55704b'; c.font = '38px ' + sans; c.fillText('지난 종가 ' + fmt(bv), w/2, 292);
+    for (const [d, x, t, col] of [[1, 80, '▲ 오른다', '#c0392b'], [-1, 620, '▼ 내린다', '#2d5fa8']]){ roundRect(c, x, 350, 500, 150, 30); c.fillStyle = mine === d ? col : '#fffdf5'; c.fill(); c.lineWidth = 6; c.strokeStyle = col; c.stroke(); c.fillStyle = mine === d ? '#fff' : col; c.font = '700 64px ' + serif; c.fillText(t, x+250, 428); }
+    c.fillStyle = '#55704b'; c.font = '40px ' + sans; c.fillText(mine && k.n ? `어스들의 선택 · 오른다 ${k.p}% · 내린다 ${100-k.p}%` : open ? '맞히면 내 나무에 꽃이 피어요' : '마감됐어요 · 결과는 아침 7시쯤', w/2, 590); c.textAlign = 'left';
   } else {
     c.fillStyle = '#7e2f2a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f1d489'; c.lineWidth = 8; c.strokeRect(16, 16, w-32, h-32); c.fillStyle = '#ffe9ad'; c.textAlign = 'center'; c.font = `700 ${h*.56}px ` + serif; c.fillText('오 락 실', w/2, h/2 + 6);
   }
@@ -894,25 +904,97 @@ function buildPlaces(){
     } else {
       box(g, 3.05, 1.9, .1, 0, 1.72, 0, dark); face(g, P, 2.9, 1.74, 0, 1.72, .056);
       for (const s of [-1, 1]) box(g, .13, 2.7, .13, s*1.5, 1.35, -.08, wood);
-      box(g, 3.5, .07, .5, 0, 2.86, .1, P.k === 'news' ? M(0x4b6b3f) : M(0xb8913a), .25);
+      box(g, 3.5, .07, .5, 0, 2.86, .1, P.k === 'news' ? M(0x4b6b3f) : P.k === 'grove' ? M(0x27566b) : M(0xb8913a), .25);
     }
     P.ry = Math.atan2(-P.x*.75, 54 - P.z); g.position.set(P.x, 0, P.z); g.rotation.y = P.ry; scene.add(g);
     for (const o of P.k === 'arcade' ? [0] : [-1, 0, 1]) colliders.push({ x: P.x + Math.cos(P.ry)*o, z: P.z - Math.sin(P.ry)*o, r: P.k === 'arcade' ? P.r : .45 });
     drawPlace(P);
   }
-  const refresh = () => loadFeed().then(ok => { if (ok) PLACES.forEach(P => P.k !== 'arcade' && drawPlace(P)); });
+  const refresh = () => loadFeed().then(ok => { if (ok) PLACES.forEach(P => (P.k === 'news' || P.k === 'highs') && drawPlace(P)); });
   refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 900000);
 }
 function checkPlaces(){
   let best = null, bd = 1e9;
-  if (state === 'play' && !bench && !me.sit) for (const P of PLACES){ const d = Math.hypot(player.x - P.x, player.z - P.z); if (d < P.r + 3.2 && d < bd){ bd = d; best = P; } }
+  if (state === 'play' && !bench && !me.sit) for (const P of PLACES){ let d = Math.hypot(player.x - P.x, player.z - P.z); if (d < P.r + 3.2 && d < bd){ bd = d; best = P; } }
+  if (!best && state === 'play' && !bench && !me.sit && Math.hypot(player.x - MYTREE.x, player.z - MYTREE.z) < 3.4) best = TREEDOOR;
   if (best === nearPlace) return; nearPlace = best; const b = $('#enterPlace'); b.classList.toggle('show', !!best);
   if (best) b.textContent = best.label + (isTouch ? '' : ' (F)');
 }
+// ---------------- the grove: a tree for every nickname, watered once a day ----------------
+const MYTREE = { x: -8.8, z: 53.6 };
+const Grove = {
+  s: null, last: null, fx: false, trees: new Map(), spots: null, models: [], dirty: true, loadedAt: Date.now(),
+  key: n => 'mk_grove_' + nickHash(n), topic: n => `${NET.root}/grove/${nickHash(n)}`,
+  // the visitor's own state: the longest-lived copy among this device and the relays
+  enter(){
+    let mine = null; try { const m = JSON.parse(store.get(this.key(myName)) || 'null'); if (GV.valid(m)) mine = m; } catch(e){}
+    const net = GV.GROVE.get(nickHash(myName)); let s = net && (!mine || GV.better(net, mine)) ? net : mine;
+    this.last = null; this.s = s ? { ...s, n: myName } : GV.blank(myName, todayKey());
+    this.settle(); if (this.s.w || this.s.tot) this.save(); this.mark();
+  },
+  settle(){ const r = this.s && GV.judge(this.s, MARKET.sp); if (!r) return; this.last = r;
+    praise('guess' + r.date, r.hit ? `맞혔어요! ${this.s.st > 1 ? this.s.st + '번 연속이에요.' : '나무에 꽃이 피었어요.'}` : '이번에는 빗나갔어요. 괜찮아요.', GV.resultLine(r), { repeat: true, gold: r.hit }); if (r.hit && me) setTimeout(() => me && me.playEmote('joy'), 2200); },
+  save(){ const j = JSON.stringify(this.s); store.set(this.key(myName), j); GV.GROVE.set(nickHash(myName), { ...this.s }); for (const c of NET.clients) if (c.connected) c.publish(this.topic(myName), j, { retain: true, qos: 0 }); this.mark(); },
+  mark(){ this.dirty = true; const P = PLACES.find(p => p.k === 'grove'); if (P.cv) drawPlace(P);
+    const s = this.s, todo = !!s && (s.ld !== todayKey() || (GV.isOpen(MARKET.sp) && !(s.g && s.g.b === MARKET.sp[MARKET.sp.length-1][0]))); document.querySelector('#places [data-k=grove]').classList.toggle('todo', todo); },
+  message(topic, buf){
+    if (!buf || !buf.length || buf.length > 400) return; const id = topic.split('/').pop(); let m; try { m = JSON.parse(new TextDecoder().decode(buf)); } catch(e){ return; }
+    if (!GV.valid(m) || m.u > Date.now() + 6e5 || cleanName(m.n) !== m.n || nickHash(m.n) !== id) return;
+    const old = GV.GROVE.get(id); if (old ? !GV.better(m, old) : GV.GROVE.size >= 600) return;
+    GV.GROVE.set(id, m); this.dirty = true;
+    if (this.s && id === nickHash(myName) && GV.better(m, this.s)){ this.s = { ...m }; this.settle(); store.set(this.key(myName), JSON.stringify(this.s)); }   // the same person on another device
+    clearTimeout(this.mt); this.mt = setTimeout(() => this.mark(), 400);
+  },
+  async fresh(force){ if (force || Date.now() - this.loadedAt > 600000){ this.loadedAt = Date.now(); const b = MARKET.sp[MARKET.sp.length-1][0]; await Promise.race([loadMarket(), new Promise(r => setTimeout(r, 2500))]); if (MARKET.sp[MARKET.sp.length-1][0] !== b){ redrawCharts(); const had = !!(this.s && this.s.g); this.settle(); if (had) this.save(); } } this.mark(); },
+  pick(d){ const r = this.s && GV.guess(this.s, MARKET.sp, d); if (!r) return; this.save(); if (r === 'drop') this.fx = true; toast(r === 'drop' ? '골랐어요 · 나무에 물이 한 번 갔어요 💧' : '선택을 바꿨어요'); },
+  water(){ const was = this.s ? GV.stageOf(this.s.w) : 0; if (!this.s || !GV.water(this.s, todayKey())) return; this.save(); this.fx = true; const now = GV.stageOf(this.s.w); toast(now > was ? `${GV.STAGES[now][1]}${now < 3 ? '으로' : '로'} 자랐어요 ${GV.STAGES[now][2]}` : '나무가 물을 마셨어요 💧'); },
+  // ---- in the world
+  model(i){
+    if (this.models[i]) return this.models[i]; const B = new Batch(), H = [.18, .5, 1.1, 1.9, 2.9, 4.1, 5.4][i], tips = [], G = ['#7fae46', '#6f9a42', '#8fbb52', '#5d8a3a'];
+    B.add(new THREE.SphereGeometry(.42 + i*.05, 14, 8), [0, 0, 0], null, [1, .28, 1], '#6b4a30');
+    if (i === 0) B.add(new THREE.SphereGeometry(.09, 10, 8), [0, .15, 0], [.3, 0, .4], [1, 1.35, 1], '#a8743a');
+    else if (i < 3){ B.add(new THREE.CylinderGeometry(.02*i, .035*i, H, 7), [0, H/2, 0], null, 1, i === 1 ? '#6aa33f' : '#7a5a3a');
+      for (let k = 0; k < (i === 1 ? 2 : 7); k++){ const a = k*2.4, y = i === 1 ? H : .45 + k*.11; B.add(new THREE.SphereGeometry(.17, 10, 6), [Math.cos(a)*.16, y, Math.sin(a)*.16], [0, -a, .45], [1.35, .28, .75], G[k%4]); tips.push([Math.cos(a)*.26, y + .06, Math.sin(a)*.26]); } }
+    else { const q = (i-2)*.055 + .05; B.add(new THREE.CylinderGeometry(q*.55, q, H*.62, 8), [0, H*.31, 0], null, 1, '#6b4f33');
+      const n = 3 + i*2, r0 = H*.2; for (let k = 0; k < n; k++){ const a = k*2.4, e = k/(n-1), rr = r0*(1.25 - Math.abs(e-.35)*1.1)*(k === n-1 ? .3 : 1), y = H*(.56 + e*.32), r = r0*(1.05 - e*.35); B.add(new THREE.IcosahedronGeometry(r, 1), [Math.cos(a)*rr, y, Math.sin(a)*rr], [k, k*2, 0], [1, .85, 1], G[k%4]);
+        for (let j = 0; j < 5; j++){ const b = a + (j-2)*.62, v = (j%3 - .6)*.55, cv = Math.sqrt(1 - v*v); tips.push([Math.cos(a)*rr + Math.cos(b)*cv*r, y + v*r*.85, Math.sin(a)*rr + Math.sin(b)*cv*r]); } } }
+    const mesh = B.build(treeMat); return this.models[i] = { geo: mesh.geometry, H, tips };
+  },
+  plant(id, s, x, z, mine){
+    let T = this.trees.get(id); const sig = [s.w, s.fl, s.n, x, z].join(); if (T && T.sig === sig) return;
+    if (T) this.drop(id); const i = GV.stageOf(s.w), M = this.model(i), g = new THREE.Group(), nx = GV.STAGES[i+1], k = 1 + (nx ? (s.w - GV.STAGES[i][0])/(nx[0] - GV.STAGES[i][0]) : 0)*.22;
+    const m = new THREE.Mesh(M.geo, treeMat); m.castShadow = m.receiveShadow = true; g.add(m); g.scale.setScalar(k); g.rotation.y = 0; g.position.set(x, 0, z);
+    const nf = Math.min(s.fl, M.tips.length, 45); let f = null;
+    if (nf){ f = new THREE.InstancedMesh(this.fgeo ||= new THREE.IcosahedronGeometry(1, 0), this.fmat ||= new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0x5a2030, emissiveIntensity: .35 }), nf); const m4 = new THREE.Matrix4(), c = new THREE.Color(), q = i < 3 ? .055 : .085 + i*.008; for (let j = 0; j < nf; j++){ const t = M.tips[(j*7) % M.tips.length]; m4.makeScale(q, q, q).setPosition(...t); f.setMatrixAt(j, m4); f.setColorAt(j, c.set(['#ffb3c8', '#ffd1de', '#ff9dba'][j%3])); } g.add(f); }
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeTagTexture(s.n, mine), transparent: true, depthWrite: false, toneMapped: false })); tag.scale.set(1.7, .425, 1); tag.position.set(x, M.H*k + .42, z); tag.renderOrder = 9; scene.add(g, tag);
+    this.trees.set(id, { sig, g, f, tag, x, z, mine, pop: T ? .35 : 0 });
+  },
+  drop(id){ const T = this.trees.get(id); if (!T) return; scene.remove(T.g, T.tag); if (T.f) T.f.dispose(); T.tag.material.map.dispose(); T.tag.material.dispose(); this.trees.delete(id); },
+  layout(){   // free ground on both sides of the path, starting next to the visitor's own tree; worked out the same way for everyone
+    const out = []; for (let k = 1; k < 90; k++) for (const o of [-1, 1]) for (const ring of [0, 1]){ const th = 1.72 + o*k*.075, rr = ring ? 55.2 + (k%2)*2.4 : lakeR(th) + 4.7, x = Math.cos(th)*rr, z = Math.sin(th)*rr;
+      if (Math.abs(k*.075) > 3.1 || (!ring && rr > 45.2) || (Math.abs(x) < 7 && z > 0) || groundAt(x, z) !== 0 || Math.hypot(x-MYTREE.x, z-MYTREE.z) < 4 || PLACES.some(P => Math.hypot(x-P.x, z-P.z) < 5.5) || Math.hypot(x+15.6, z-42.6) < 5 || Math.hypot(x-PAV.x, z-PAV.z) < 8) continue;
+      if (treeSpots.some(t => Math.hypot(x-t.x, z-t.z) < t.r*4.6 + 1.4) || colliders.some(c => Math.hypot(x-c.x, z-c.z) < c.r + 1.6) || BENCHES.some(b => Math.hypot(x-b.x, z-b.z) < 3.4) || out.some(q => Math.hypot(x-q[0], z-q[1]) < 3.6)) continue; out.push([x, z]); if (out.length >= 48) return out; }
+    return out;
+  },
+  update(dt){
+    if (this.dirty && !(this.wait > 0) && coins[0].mesh){ this.dirty = false; this.wait = 1.2; this.spots ||= this.layout(); const me_ = myName && this.s ? nickHash(myName) : '', N = this.spots.length, used = new Set(), keep = new Set();
+      if (me_){ this.plant(me_, this.s, MYTREE.x, MYTREE.z, true); keep.add(me_); }
+      const L = [...GV.GROVE].filter(([id, s]) => id !== me_ && s.w > 0).sort((a, b) => b[1].u - a[1].u).slice(0, N).sort((a, b) => a[1].p < b[1].p ? -1 : a[1].p > b[1].p ? 1 : a[0] < b[0] ? -1 : 1);
+      for (const [id, s] of L){ let i = parseInt(id.slice(-5), 16) % Math.min(N, Math.max(8, L.length*2)); while (used.has(i)) i = (i+1) % N; used.add(i); this.plant(id, s, ...this.spots[i], false); keep.add(id); }
+      for (const id of [...this.trees.keys()]) if (!keep.has(id)) this.drop(id); }
+    this.wait -= dt;
+    for (const T of this.trees.values()){ const d = Math.hypot(camera.position.x - T.x, camera.position.z - T.z); T.tag.visible = state !== 'intro' && d < (T.mine ? 45 : 24); }
+    for (let i = this.rain.length-1; i >= 0; i--){ const q = this.rain[i]; q.t += dt; q.m.position.y = q.y - q.t*q.t*4.5; if (q.m.position.y < .05){ scene.remove(q.m); this.rain.splice(i, 1); } }
+  },
+  rain: [],
+  sprinkle(){ const geo = this.dg ||= new THREE.SphereGeometry(.055, 6, 5), mat = this.dm ||= new THREE.MeshBasicMaterial({ color: 0x9fd8f5, transparent: true, opacity: .9 }); for (let i = 0; i < 46; i++){ const m = new THREE.Mesh(geo, mat), a = Math.random()*6.28, r = Math.random()*.9; m.position.set(MYTREE.x + Math.cos(a)*r, 9, MYTREE.z + Math.sin(a)*r); scene.add(m); this.rain.push({ m, y: 2.6 + Math.random()*1.4 + i*.09, t: 0 }); } },
+};
+setInterval(() => { if (!document.hidden && Grove.s && state === 'play') Grove.fresh(); }, 60000);
 const ray = new THREE.Raycaster();
 function tapPlace(x, y){
   if (!me || state !== 'play') return; ray.setFromCamera(new THREE.Vector2(x/innerWidth*2 - 1, 1 - y/innerHeight*2), camera);
   for (const P of PLACES) if (P.g && ray.intersectObject(P.g, true).length && Math.hypot(player.x-P.x, player.z-P.z) < 24){ openPlace(P.k); return; }
+  const T = Grove.s && Grove.trees.get(nickHash(myName)); if (T && ray.intersectObject(T.g, true).length && Math.hypot(player.x-T.x, player.z-T.z) < 24) openPlace('grove');
 }
 
 let jumpLog = [];
@@ -1978,9 +2060,10 @@ const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').
     updateWisdom(false); subscribeWisdom(); me.setGold(store.get(goldKey()) === '1');
     state = 'play'; lastSent = ''; sendPresence(true); updateCount();
     if (note) setTimeout(() => toast('🔒 ' + note), 600);
+    const newName = Grove.name !== myName; Grove.name = myName; if (newName) setTimeout(() => Grove.enter(), firstEnter ? 1500 : 0);
     if (firstEnter) setTimeout(() => { if (frozen) showNote('⛸ 겨울 호수 안내', '겨울에는 호수에서 스케이트를 탈 수 있어요', true); else showNote('🤿 호수 안내', '호수에 들어가면 오리발을 신고 수영할 수 있어요', true); }, 900);
     if (firstEnter) setTimeout(() => {
-      praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 오락실과 뉴스 게시판, 신고가 순위판도 들러 보세요');
+      praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 내일의 지수를 맞히고 내 나무에 물도 주세요');
       praise('egghint', '호수에서 오래 머물 경우 이스터에그를 발견하게 될지도 모릅니다', '서두르지 않는 마음에게만 보이는 선물이에요', { repeat: true });
     }, 1800);
   });
@@ -2074,6 +2157,7 @@ setInterval(() => {
 function onMqttMessage(topic, buf){
   if (topic.startsWith(`${NET.root}/coin/`)){ onCoinMessage(topic, buf); return; }
   if (topic.startsWith(`${NET.root}/wisdom/`)){ onWisdomMessage(topic, buf); return; }
+  if (topic.startsWith(`${NET.root}/grove/`)){ Grove.message(topic, buf); return; }
   if (topic.startsWith(`${NET.root}/egg/`)){ onEggMessage(topic, buf); return; }
   const id = topic.split('/').pop();
   if (!/^[0-9a-f]{16}$/.test(id) || id === NET.id) return;
@@ -2104,6 +2188,7 @@ async function startMqtt(){
       ever = true; if (!NET.connectedAt) NET.connectedAt = performance.now();
       c.subscribe(`${NET.root}/p/+`, { qos: 0 });
       c.subscribe(`${NET.root}/coin/+`, { qos: 0 });
+      c.subscribe(`${NET.root}/grove/+`, { qos: 0 });
       c.__wTopic = null; c.__eTopic = null; if (NET.entered) subscribeWisdom();
       if (!c.__viewSent){ c.__viewSent = true; c.publish(`${NET.root}/v/${NET.id}`, '1', { qos: 0 }); }   // one anonymous 'page opened' ping for visitor stats
       if (NET.entered){ lastSent = ''; sendPresence(true); }
@@ -2386,7 +2471,7 @@ function frame(){
   { const want = Math.atan2(camera.position.x - chartRoot.position.x, camera.position.z - chartRoot.position.z);
     chartRoot.rotation.y = lerpAngle(chartRoot.rotation.y, want, 1 - Math.exp(-dt * .6)); }
   for (const ch of charts){ ch.g.position.y = ch.baseY + Math.sin(t*.55 + ch.ph)*.1; ch.g.rotation.z = Math.sin(t*.4 + ch.ph)*.006; }
-  flies(t); splash.update(dt);
+  flies(t); splash.update(dt); Grove.update(dt);
   // breathing guide: 4s in, 6s out
   if (me && me.sit){
     zenT = (performance.now() - zenStart) / 1000; const c = zenT % 10, inhale = c < 4, a = inhale ? c/4 : 1 - (c-4)/6;

@@ -1,4 +1,5 @@
-// The lakeside arcade (minesweeper, solitaire), the headline board and the 52-week-high leaderboard.
+// The lakeside arcade (minesweeper, solitaire), the headline board, the 52-week-high leaderboard and the guessing board.
+import { groveView, GROVE_CSS } from './grove.js?v=1';
 const CSS = `
 #panel{position:fixed;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:rgba(52,46,18,.42);padding:12px}
 #panel.show{display:flex}
@@ -384,18 +385,19 @@ function highsView(body){
 }
 
 // ---------------- the panel ----------------
-export function createPanel({ store, onOpen, onClose }){
-  document.head.append(el('style', '', CSS));
+export function createPanel({ store, onOpen, onClose, grove }){
+  document.head.append(el('style', '', CSS + GROVE_CSS));
   const root = el('div'); root.id = 'panel'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
   const box = el('div', 'box'), top = el('div', 'top'), h = el('h2'), tabs = el('div', 'tabs'), x = btn('x', '✕', close); x.setAttribute('aria-label', '닫기');
   let body = el('div', 'body'), stop = null, kind = null; top.append(h, tabs, x); box.append(top, body); root.append(box); document.body.append(root);
-  const T = { arcade: '호숫가 오락실', news: '오늘의 헤드라인', highs: '52주 신고가' };
+  const T = { arcade: '호숫가 오락실', news: '오늘의 헤드라인', highs: '52주 신고가', grove: '내일의 지수' };
   function swap(fn){ if (stop) stop(); stop = null; const b = el('div', 'body'); body.replaceWith(b); body = b; stop = fn(b) || null; }
   function game(g){ store.set('mk_game', g); [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.g === g)); swap(b => g === 'sol' ? solitaire(b, store) : minesweeper(b, store)); }
   async function open(k){
     if (!root.classList.contains('show')){ if (onOpen() === false) return; root.classList.add('show'); }
     kind = k; h.textContent = T[k]; root.setAttribute('aria-label', T[k]); tabs.replaceChildren();
     if (k === 'arcade'){ for (const [g, t] of [['mine', '지뢰찾기'], ['sol', '카드놀이']]){ const b = btn('pt', t, () => game(g)); b.dataset.g = g; tabs.append(b); } game(store.get('mk_game') || 'mine'); }
+    else if (k === 'grove'){ await grove.ready(); if (kind !== k) return; swap(b => groveView(b, grove)); }
     else {
       const view = k === 'news' ? newsView : highsView;
       if (Date.now() - FEED.loadedAt > 600000){ if (!FEED.loadedAt) swap(b => { b.append(el('div', 'msg', '불러오는 중…')); }); else swap(view); await loadFeed(); if (kind !== k) return; }
