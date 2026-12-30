@@ -1657,16 +1657,19 @@ const splash = (() => {
       rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = drops.instanceMatrix.needsUpdate = true; } };
 })();
 const skateMarks = (() => {
-  const N = isTouch ? 900 : 1600, geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2), im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.6, depthWrite:false }), N);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0,1,0), p = new THREE.Vector3(), sc = new THREE.Vector3(); let n = 0;
-  im.count = 0; im.frustumCulled = false; im.renderOrder = 2; scene.add(im); onLook(x => { im.visible = x; if (!x){ n = 0; im.count = 0; } });
+  const N = isTouch ? 6000 : 14000, LIFE = 300000, born = new Float64Array(N), geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2), im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.6, depthWrite:false }), N);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0,1,0), p = new THREE.Vector3(), sc = new THREE.Vector3(), gone = new THREE.Matrix4().makeScale(0,0,0); let n = 0, old = 0;   // marks old..n-1 are on the ice; each lasts five minutes
+  const put = (i, m) => { im.setMatrixAt(i, m); im.instanceMatrix.addUpdateRange(i*16, 16); im.instanceMatrix.needsUpdate = true; };
+  im.onAfterRender = () => im.instanceMatrix.clearUpdateRanges();
+  im.count = 0; im.frustumCulled = false; im.renderOrder = 2; scene.add(im); onLook(x => { im.visible = x; if (!x){ n = old = 0; im.count = 0; } });
+  setInterval(() => { const now = performance.now(); while (old < n && now - born[old % N] > LIFE) put(old++ % N, gone); }, 1000);
   return av => {
     const o = av.root.position, L = av.mark; if (!L){ av.mark = { x:o.x, z:o.z }; return; }
-    const dx = o.x - L.x, dz = o.z - L.z, d = Math.hypot(dx, dz); if (d < .4) return;
+    const dx = o.x - L.x, dz = o.z - L.z, d = Math.hypot(dx, dz); if (d < .5) return;
     if (d < 4){ const a = Math.atan2(dx, dz), w = Math.sin(av.walk); q.setFromAxisAngle(up, a);
       for (const e of [-1, 1]){ if (e*w < -.55) continue;            // the pushing foot is off the ice
-        const off = e*(.16 + .05*w*e); m4.compose(p.set((o.x+L.x)/2 + Math.cos(a)*off, ICE_Y + .012, (o.z+L.z)/2 - Math.sin(a)*off), q, sc.set(.035, 1, d*1.04)); im.setMatrixAt(n % N, m4); n++; }
-      im.count = Math.min(n, N); im.instanceMatrix.needsUpdate = true; }
+        const off = e*(.16 + .05*w*e); m4.compose(p.set((o.x+L.x)/2 + Math.cos(a)*off, ICE_Y + .012, (o.z+L.z)/2 - Math.sin(a)*off), q, sc.set(.035, 1, d*1.04)); born[n % N] = performance.now(); put(n % N, m4); n++; if (n - old > N) old = n - N; }
+      im.count = Math.min(n, N); }
     L.x = o.x; L.z = o.z;
   };
 })();
