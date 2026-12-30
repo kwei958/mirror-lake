@@ -270,7 +270,7 @@
     <div id="fullMsg">호수가 만석입니다.<br>잠시 후 다시 방문해 주세요.</div>
     <button id="go" type="submit">호숫가로 들어가기</button>
     <div id="capNote"></div>
-    <p class="tip">크리스마스 배경에서는 호수가 얼어요. 들어가면 스케이트를 탈 수 있어요 ⛸<br>방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>피아노는 배경에 맞는 네 곡이, 클럽 뮤직은 10분짜리 프렌치 하우스가 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
+    <p class="tip">호수에 들어가 보세요. 크리스마스 배경에서는 스케이트 ⛸, 오리지널에서는 오리발 수영 🤿<br>방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>피아노는 배경에 맞는 네 곡이, 클럽 뮤직은 10분짜리 프렌치 하우스가 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
     <p class="credit">음악: 위즈덤투스 피아노곡과 캐롤 피아노 편곡, 클럽 하우스 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 베이스·기타 음색 tonejs-instruments (N. Brosowsky, CC BY 3.0)</p>
   </form>
 </div>
@@ -444,9 +444,10 @@ const GLOW = glowTexture();
 const lakeR = th => 2*(20 + 1.5*Math.sin(3*th) + 1.0*Math.cos(5*th+1));   // twice the original lake
 const lakePts = (off=0, n=200) => { const p=[]; for (let i=0;i<n;i++){ const th=i/n*Math.PI*2, r=lakeR(th)+off; p.push(new THREE.Vector2(Math.cos(th)*r, -Math.sin(th)*r)); } return p; };
 const colliders = [];
-let frozen = false;                                          // the Christmas lake is ice you can skate on
-const ICE_Y = -.03, ISLE = { x: 0, z: -16, r: 5.45 };         // the stone island under the charts
-const iceAt = (x, z) => frozen && !onPier(x, z) && Math.hypot(x, z) < lakeR(Math.atan2(z, x));
+let frozen = false, lakeOpen = false;                                          // the Christmas lake is ice you can skate on
+const ICE_Y = -.03, SWIM_Y = -.1, ISLE = { x: 0, z: -16, r: 5.45 };         // the stone island under the charts
+const onLake = (x, z) => lakeOpen && !onPier(x, z) && Math.hypot(x, z) < lakeR(Math.atan2(z, x));
+const iceAt = (x, z) => frozen && onLake(x, z), swimAt = (x, z) => !frozen && onLake(x, z);
 const treeSpots = [];   // where coins can hide
 const PAV = { x: 60, z: -6 };
 const DECK = { x: 0, z: 3, r: 4.6 };                         // round deck in the middle of the lake
@@ -914,18 +915,10 @@ function tapPlace(x, y){
   for (const P of PLACES) if (P.g && ray.intersectObject(P.g, true).length && Math.hypot(player.x-P.x, player.z-P.z) < 24){ openPlace(P.k); return; }
 }
 
-let waterPush = 0, coldAt = -1e9;
-const isWater = (x, z) => { const d = Math.hypot(x, z); return d <= 104 && !onPier(x, z) && d < lakeR(Math.atan2(z, x)) + .55; };
-const nearWater = (x, z) => onPier(x, z) || Math.hypot(x, z) < lakeR(Math.atan2(z, x)) + 2.4;
-function coldWarning(){
-  const now = performance.now(); if (now - coldAt < 15000) return;
-  coldAt = now; showNote('❄ 물가 안내', '날이 춥습니다. 물가를 조심해주세요', true);
-}
 let jumpLog = [];
 function noteJump(){
   const now = performance.now(); jumpLog = jumpLog.filter(t => now - t < 8000); jumpLog.push(now);
-  if (iceAt(player.x, player.z)) return;                       // spinning on the ice is the point
-  if (!frozen && nearWater(player.x, player.z)){ coldWarning(); return; }
+  if (onLake(player.x, player.z)) return;                      // axels and dolphin leaps are the point
   if (jumpLog.length >= 6 && now >= noteBusyUntil){ jumpLog = []; showNote('✎ 호숫가 안내', '점프는 레버리지 없이 1배로만 됩니다. 천천히 가도 도착해요.'); }
 }
 
@@ -1558,6 +1551,29 @@ function makeSkates(legs){
     for (const [geo, m, y, z] of [[SKATE.boot, SKATE.red, -.4, 0], [SKATE.sole, HAT.fur, -.5, .03], [SKATE.blade, SKATE.steel, -.565, .03]]){ const q = new THREE.Mesh(geo, m); q.position.set(0, y, z); q.castShadow = true; g.add(q); }
     return g; });
 }
+// flippers for anyone in the open water, with the rings and spray they leave
+const FLIP = { m: new THREE.MeshStandardMaterial({ color:0xffa51f, roughness:.5, side:THREE.DoubleSide }), rib: new THREE.MeshStandardMaterial({ color:0xe07a10, roughness:.5 }), shoe: new THREE.SphereGeometry(.18, 12, 8), bar: new THREE.BoxGeometry(.03,.045,.56),
+  fin: (() => { const h = new THREE.Shape(); h.moveTo(-.1,0); h.lineTo(-.25,.6); h.quadraticCurveTo(-.12,.7,0,.62); h.quadraticCurveTo(.12,.7,.25,.6); h.lineTo(.1,0); const g = new THREE.ExtrudeGeometry(h, { depth:.03, bevelEnabled:false }); g.rotateX(Math.PI/2); return g; })() };
+function makeFlippers(legs){
+  return legs.map((leg, i) => { const g = new THREE.Group(); g.position.set((i ? 1 : -1)*.05, -.44, 0); leg.add(g); const add = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; g.add(q); return q; };
+    add(FLIP.shoe, FLIP.m, 0, 0, .02).scale.set(1, .7, 1.25); add(FLIP.fin, FLIP.m, 0, 0, .12); for (const x of [-.13,.13]) add(FLIP.bar, FLIP.rib, x, 0, .42).rotation.y = x*1.6; return g; });
+}
+const splash = (() => {
+  const N = 110, M = 220, tc = document.createElement('canvas'); tc.width = tc.height = 128; const c = tc.getContext('2d');
+  for (const [q, w, o] of [[54,5,.9],[40,3,.35]]){ c.lineWidth = w; c.strokeStyle = `rgba(255,255,255,${o})`; c.beginPath(); c.arc(64,64,q,0,7); c.stroke(); }
+  const rings = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(tc), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }), N);
+  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,5), new THREE.MeshBasicMaterial({ color:0xf2fbff, transparent:true, opacity:.85 }), M);
+  const m4 = new THREE.Matrix4(), col = new THREE.Color(), R = [], D = []; let rn = 0, dn = 0, live = false;
+  for (let i=0;i<N;i++){ R.push({ t:9, x:0, z:0, s:1 }); rings.setMatrixAt(i, m4.makeScale(0,0,0)); rings.setColorAt(i, col.setScalar(0)); } for (let i=0;i<M;i++){ D.push({ on:false }); drops.setMatrixAt(i, m4.makeScale(0,0,0)); }
+  for (const q of [rings, drops]){ q.frustumCulled = false; q.renderOrder = 2; scene.add(q); onLook(x => { q.visible = !x; }); }
+  return {
+    ring(x, z, s){ Object.assign(R[rn++ % N], { t:0, x, z, s }); live = true; },
+    spray(x, z, n, up){ for (let i=0;i<n;i++){ const a = Math.random()*6.28, v = .4 + Math.random()*up*.45; Object.assign(D[dn++ % M], { on:true, x:x+Math.cos(a)*.2, y:-.02, z:z+Math.sin(a)*.2, vx:Math.cos(a)*v, vz:Math.sin(a)*v, vy:up*(.5+Math.random()*.6), r:.025+Math.random()*.035 }); } live = true; },
+    update(dt){ if (!live || frozen) return; live = false;
+      R.forEach((q, i) => { if (q.t > 1.7) return; q.t += dt; live = true; const k = Math.min(1, q.t/1.6), w = q.s*(.35 + 1.5*Math.sqrt(k)); rings.setMatrixAt(i, m4.makeScale(w,1,w).setPosition(q.x, -.055, q.z)); rings.setColorAt(i, col.setScalar(.36*(1-k))); });
+      D.forEach((q, i) => { if (!q.on) return; live = true; q.vy -= 12*dt; q.x += q.vx*dt; q.y += q.vy*dt; q.z += q.vz*dt; if (q.y < -.07) q.on = false; const w = q.on ? q.r : 0; drops.setMatrixAt(i, m4.makeScale(w,w,w).setPosition(q.x, q.y, q.z)); });
+      rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = drops.instanceMatrix.needsUpdate = true; } };
+})();
 const skateMarks = (() => {
   const N = isTouch ? 900 : 1600, geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2), im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.6, depthWrite:false }), N);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0,1,0), p = new THREE.Vector3(), sc = new THREE.Vector3(); let n = 0;
@@ -1616,7 +1632,11 @@ class Avatar {
     const ice = this !== guardian && !this.sit && iceAt(this.root.position.x, this.root.position.z);
     if (ice && !this.skates) this.skates = makeSkates(P.legs);
     if (this.skates && this.skates[0].visible !== ice) for (const g of this.skates) g.visible = ice;
-    this.walk += dt * (!moving ? 0 : ice ? 2.4 + this.speed*.32 : 3 + this.speed*1.6);
+    const swim = this !== guardian && swimAt(this.root.position.x, this.root.position.z), wetNow = swim && this.root.position.y < .05;
+    if (swim && !this.fins) this.fins = makeFlippers(P.legs);
+    if (this.fins && this.fins[0].visible !== swim) for (const g of this.fins) g.visible = swim;
+    if (!this.air) this.glide = this.speed;
+    this.walk += dt * (swim ? (moving ? 5 + this.speed*.55 : 2.2) : !moving ? 0 : ice ? 2.4 + this.speed*.32 : 3 + this.speed*1.6);
     this.sitAmt += ((this.sit ? 1 : 0) - this.sitAmt) * Math.min(1, dt*4);
     const sw = Math.sin(this.walk), s = this.sitAmt;
     let by = .05 + (moving ? Math.abs(Math.cos(this.walk))*.08 : Math.sin(t*2)*.008) - s*.2;
@@ -1628,19 +1648,39 @@ class Avatar {
     if (ice){   // long gliding strokes, leaning into them
       by = .15; const g = Math.min(1, this.speed/6); rx = .2*g; rz = sw*.17*g; legX0 = Math.max(0, sw)*.75*g; legX1 = Math.max(0, -sw)*.75*g; splay = .34*g;
       aL = .75 + .35*g; aR = -aL; axL = -sw*.55*g; axR = sw*.55*g;
-      if (!this.air) this.glide = this.speed;
       if (moving && !this.air) skateMarks(this); else this.mark = null;
     } else this.mark = null;
     P.legs[0].rotation.z += (-splay*Math.max(0, sw) - P.legs[0].rotation.z)*Math.min(1, dt*14); P.legs[1].rotation.z += (splay*Math.max(0, -sw) - P.legs[1].rotation.z)*Math.min(1, dt*14);
-    // a jump on the ice is a spin: once around, twice at full speed
-    if (this.air && ice && !this.spin) this.spin = { t: 0, n: this.glide > 9.5 ? 2 : 1 };
-    if (this.spin){ this.spin.t += dt; const k = Math.min(1, this.spin.t/.64); ry = (1 - (1-k)*(1-k))*Math.PI*2*this.spin.n; if (k >= 1 && !this.air) this.spin = null; }
+    // a jump while skating is a triple axel: three and a half turns, landed gliding backwards; from a standstill, one turn
+    if (this.air && ice && !this.wasAir) this.spin = this.glide > 2 ? { t: 0, T: .9, n: 3.5 } : { t: 0, T: .62, n: 1 };
+    this.wasAir = this.air; let hold = 0;
+    if (this.spin){ const q = this.spin; q.t += dt; const k = Math.min(1, q.t/q.T); ry = (k*.75 + .25*k*k*(3-2*k))*Math.PI*2*q.n;
+      if (q.n > 3 && k >= 1){ const u = q.t - q.T, back = Math.min(1, Math.max(0, u - .55)/.45); hold = 1 - back; ry += back*back*(3-2*back)*Math.PI;
+        if (!q.said && this.me && !this.air){ q.said = true; praise('axel', '트리플 악셀 성공!', '세 바퀴 반을 돌아 멋지게 내려앉았어요'); }
+        if (back >= 1) this.spin = null; }
+      else if (k >= 1 && !this.air) this.spin = null; }
+    if (hold && ice && !this.air){ legX0 = .95*hold; legX1 = 0; splay = 0; aL = 1.45; aR = -1.45; axL = axR = 0; rx = .22*hold; rz = 0; }   // the landing: one leg back, arms wide
     // seated meditation pose
     legX0 = legX0*(1-s) - 1.25*s; legX1 = legX1*(1-s) - 1.25*s;
-    if (this.air){ if (ice){ legX0 = -.15; legX1 = .2; aL = .1; aR = -.1; axL = axR = -1.2; rx = 0; } else { legX0 = -.85; legX1 = -.55; aL = 1.35; aR = -1.35; } }   // tuck in mid-jump
+    if (this.air){ if (ice){ legX0 = -.12; legX1 = .12; aL = .1; aR = -.1; axL = axR = -1.2; rx = 0; } else { legX0 = -.85; legX1 = -.55; aL = 1.35; aR = -1.35; } }   // tuck in mid-jump
     if (s > .01){ aL = aL*(1-s) + .25*s; aR = aR*(1-s) - .25*s; axL = axL*(1-s) - .9*s; axR = axR*(1-s) - .9*s; by += Math.sin(t*0.63)*0.012*s; }
+    // swimming: a front crawl with flippers, treading water when still, a dolphin leap when jumping
+    let bz = 0;
+    if (swim){
+      const y = this.root.position.y, vy = (y - (this.ly ?? y))/Math.max(dt, 1e-3), go = !this.sit && (this.air ? this.glide > .6 : moving), c = this.walk; this.ly = y;
+      if (go){ by = .03 + Math.sin(c)*.02; bz = -.72; rx = this.air ? clamp(1.35 - vy*.13, .55, 2.1) : 1.32; rz = this.air ? 0 : Math.sin(c)*.13; legX0 = Math.sin(c*2.2)*.42; legX1 = -legX0; aL = .45; aR = -.45; if (this.air) axL = axR = -2.7; }
+      else if (this.sit) by = -.42 + Math.sin(t*1.3)*.03;
+      else { by = -.6 + Math.sin(t*1.7)*.05; rx = 0; rz = Math.sin(t*1.1)*.05; legX0 = Math.sin(c)*.5; legX1 = -legX0; aL = 1.25 + Math.sin(t*2.4)*.2; aR = -aL; axL = Math.sin(t*2.4)*.4; axR = -axL; }
+      for (const g of this.fins) g.rotation.x += ((go ? 1.35 : .5) - g.rotation.x)*Math.min(1, dt*8);
+      this.crawl = go && !this.air;
+      if (wetNow){ const p = this.root.position; this.ripT = (this.ripT || 0) - dt;
+        if (this.wetAir){ splash.ring(p.x, p.z, 2.2); splash.ring(p.x, p.z, 1.3); splash.spray(p.x, p.z, 26, 4.2); }
+        if (this.ripT <= 0){ this.ripT = go ? .26 : 1.1; const h = this.root.rotation.y; splash.ring(p.x - Math.sin(h)*.5, p.z - Math.cos(h)*.5, go ? 1.25 : 1); if (go) splash.spray(p.x - Math.sin(h)*1.0, p.z - Math.cos(h)*1.0, 5, 2.1); } }
+      this.wetAir = this.air;
+    } else { this.crawl = false; this.ly = undefined; this.wetAir = this.air; }
+    P.body.position.z += (bz - P.body.position.z)*Math.min(1, dt*7);
     // emotes
-    if (this.et < 2.8){
+    if (this.et < 2.8 && !this.crawl){
       const e = this.et, fade = Math.min(1, (2.8-e)/0.4);
       switch (this.emote){
         case 'joy': by += Math.abs(Math.sin(e*6.5))*.38*fade; ry = e < 1.1 ? (e/1.1)*Math.PI*2 : 0; aL = 2.3; aR = -2.3; break;
@@ -1660,6 +1700,8 @@ class Avatar {
     P.body.scale.setScalar(bs);
     P.arms[0].rotation.z += (aL*-1 - P.arms[0].rotation.z)*k; P.arms[1].rotation.z += (aR*-1 - P.arms[1].rotation.z)*k;
     P.arms[0].rotation.x += (axL - P.arms[0].rotation.x)*k; P.arms[1].rotation.x += (axR - P.arms[1].rotation.x)*k;
+    if (this.crawl){ const c = this.walk % (Math.PI*2); P.arms[0].rotation.x = -c; P.arms[1].rotation.x = -(c + Math.PI); }   // windmilling arms
+    else for (const a of P.arms) if (a.rotation.x < -Math.PI) a.rotation.x += Math.PI*2;
     P.legs[0].rotation.x += (legX0 - P.legs[0].rotation.x)*k; P.legs[1].rotation.x += (legX1 - P.legs[1].rotation.x)*k;
     P.sprout.rotation.z += (sproutZ - P.sprout.rotation.z)*k; P.sprout.rotation.x += (sproutX - P.sprout.rotation.x)*k;
     if (this.sparks){
@@ -1676,7 +1718,7 @@ class Avatar {
     this.bubble.scale.set(1.17*sc, 1.37*sc, 1);
     this.bubble.material.opacity = show ? 1 : Math.max(0, this.bubble.material.opacity - dt*4);
     this.bubble.position.y = 2.95 + (show ? Math.sin(bt*3)*.04 : 0) + P.body.position.y - .05;
-    this.tag.position.y = this.tagY + P.body.position.y - .05;
+    this.tag.position.y += (this.tagY + P.body.position.y - .05 - (this.crawl ? .75 : 0) - this.tag.position.y)*Math.min(1, dt*18);
   }
   dispose(){ AVATARS.delete(this); for (const s of this.sparks || []) s.material.dispose(); scene.remove(this.root); this.tag.material.map.dispose(); this.tag.material.dispose(); this.bubble.material.dispose(); this.parts.capeMat.dispose(); }
 }
@@ -1698,8 +1740,8 @@ function groundAt(x, z){
   const d = Math.hypot(x,z); if (d > 104) return null;
   if (onPier(x,z)) return .2;
   const rim = lakeR(Math.atan2(z,x)); if (d < rim + .55){
-    if (!frozen || Math.hypot(x-ISLE.x, z-ISLE.z) < ISLE.r) return null;
-    if (d < rim - .45) return ICE_Y; for (const c of colliders){ const dx = x-c.x, dz = z-c.z; if (dx*dx + dz*dz < (c.r+.32)*(c.r+.32)) return null; }
+    if (!lakeOpen || Math.hypot(x-ISLE.x, z-ISLE.z) < ISLE.r) return null;
+    if (d < rim - .45) return frozen ? ICE_Y : SWIM_Y; for (const c of colliders){ const dx = x-c.x, dz = z-c.z; if (dx*dx + dz*dz < (c.r+.32)*(c.r+.32)) return null; }
     return .16;   // over the rim stones
   }
   for (const c of colliders){ const dx = x-c.x, dz = z-c.z; if (dx*dx + dz*dz < (c.r+.32)*(c.r+.32)) return null; }
@@ -1707,11 +1749,9 @@ function groundAt(x, z){
   return 0;
 }
 
-// the lake freezes and thaws with the look; whoever is on the ice when it melts is set down on the shore
-let skated = false;
-onLook(x => { frozen = x; for (const ch of charts) ch.baseY = x ? 6.5 : 5.6;
-  if (!x && me && groundAt(player.x, player.z) === null){ const th = Math.atan2(player.z, player.x); let d = lakeR(th) + 1; while (d < 60 && groundAt(Math.cos(th)*d, Math.sin(th)*d) === null) d += .5; player.x = Math.cos(th)*d; player.z = Math.sin(th)*d; }
-  player.sx = player.sz = player.jvx = player.jvz = 0; });
+// the lake freezes and thaws with the look: skates on the ice, flippers in the water
+const lakeTold = {};
+onLook(x => { frozen = x; lakeOpen = true; for (const ch of charts) ch.baseY = x ? 6.5 : 5.6; });
 
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
 addEventListener('keydown', e => {
@@ -1938,7 +1978,7 @@ const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').
     updateWisdom(false); subscribeWisdom(); me.setGold(store.get(goldKey()) === '1');
     state = 'play'; lastSent = ''; sendPresence(true); updateCount();
     if (note) setTimeout(() => toast('🔒 ' + note), 600);
-    if (firstEnter) setTimeout(() => { if (frozen) showNote('⛸ 겨울 호수 안내', '겨울에는 호수에서 스케이트를 탈 수 있어요', true); }, 900);
+    if (firstEnter) setTimeout(() => { if (frozen) showNote('⛸ 겨울 호수 안내', '겨울에는 호수에서 스케이트를 탈 수 있어요', true); else showNote('🤿 호수 안내', '호수에 들어가면 오리발을 신고 수영할 수 있어요', true); }, 900);
     if (firstEnter) setTimeout(() => {
       praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 오락실과 뉴스 게시판, 신고가 순위판도 들러 보세요');
       praise('egghint', '호수에서 오래 머물 경우 이스터에그를 발견하게 될지도 모릅니다', '서두르지 않는 마음에게만 보이는 선물이에요', { repeat: true });
@@ -1987,7 +2027,7 @@ function upsertPeer(key, pr){
     o.av.root.position.set(num(pr.x,-60,60,0), num(pr.y,0,3,0), num(pr.z,-60,60,0));
   }
   o.av.setName(name); o.av.setColor(ci); o.av.setGold(pr.g === 1);
-  o.tx = num(pr.x,-60,60,0); o.tz = num(pr.z,-60,60,0); o.ty = num(pr.y,0,3,0);
+  o.tx = num(pr.x,-60,60,0); o.tz = num(pr.z,-60,60,0); o.ty = num(pr.y,-1,3,0);
   o.av.heading = num(pr.r,-20,20,0); o.av.sit = pr.s === 1; o.av.air = pr.j === 1;
   if (pr.et !== o.et){ o.et = pr.et; if (typeof pr.e === 'string' && EMO[pr.e]) o.av.playEmote(pr.e); }
 }
@@ -2230,39 +2270,38 @@ function frame(){
       if (jumpQueued){ jumpQueued = false; standFromBench(); }
       me.speed = 0; player.sx = player.sz = 0;
     } else {
-      let vx = 0, vz = 0; const ice = iceAt(player.x, player.z);
+      let vx = 0, vz = 0; const lake = onLake(player.x, player.z), ice = lake && frozen;
       if (m > .08){
         if (me.sit) setZen(false);
         const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
         let dx = (fx*iz + rx*ix), dz = (fz*iz + rz*ix); const dl = Math.hypot(dx,dz) || 1; dx /= dl; dz /= dl;
         vx = dx*spd; vz = dz*spd; me.heading = Math.atan2(dx, dz);
       }
-      if (ice && player.grounded){   // skating: build up speed, keep gliding, curve instead of turning on the spot
-        const fast = run ? 1.75 : 1.95, k = 1 - Math.exp(-dt*(m > .08 ? 1.5 : .5)), ux = vx, uz = vz;
+      if (lake && player.grounded){   // skating or swimming: build up speed, glide on, curve instead of turning on the spot
+        const fast = ice ? (run ? 1.75 : 1.95) : (run ? 1.6 : 1.85), k = 1 - Math.exp(-dt*(ice ? (m > .08 ? 1.5 : .5) : m > .08 ? 2.6 : 1.5)), ux = vx, uz = vz;
         player.sx += (vx*fast - player.sx)*k; player.sz += (vz*fast - player.sz)*k; vx = player.sx; vz = player.sz;
         if (m <= .08 && Math.hypot(vx, vz) < .15) vx = vz = 0; else if (!me.sit) me.heading = Math.atan2(vx + ux, vz + uz);
-        if (!skated){ skated = true; showNote('⛸ 얼음 호수', '스케이트를 신었어요. 달리다 손을 떼면 미끄러지고, 점프하면 빙글 돌아요!', true); }
+        const told = ice ? 'ice' : 'swim'; if (!lakeTold[told]){ lakeTold[told] = true;
+          if (ice) showNote('⛸ 얼음 호수', '스케이트를 신었어요. 달리다 점프하면 트리플 악셀!', true); else showNote('🤿 맑은 호수', '오리발을 신었어요. 빠르게 헤엄치고, 점프하면 돌고래처럼 뛰어올라요!', true); }
       }
       // jump: straight up when standing still, along your path when moving
       if (jumpQueued){
         jumpQueued = false;
-        if (player.grounded){ player.vy = 6.4; player.grounded = false; player.jvx = vx; player.jvz = vz; if (me.sit) setZen(false); noteJump(); }
+        if (player.grounded){ player.vy = lake && Math.hypot(vx, vz) > 2 ? (ice ? 9 : 7.6) : 6.4; player.grounded = false; player.jvx = vx; player.jvz = vz; if (me.sit) setZen(false); noteJump(); }
       }
       if (!player.grounded){
-        const k = Math.min(1, dt*(ice ? .3 : 1.4)); player.jvx += (vx - player.jvx)*k; player.jvz += (vz - player.jvz)*k;
+        const k = Math.min(1, dt*(lake ? .3 : 1.4)); player.jvx += (vx - player.jvx)*k; player.jvz += (vz - player.jvz)*k;
         vx = player.jvx; vz = player.jvz;
       }
       let moved = 0;
       if (vx || vz){
         const nx = player.x + vx*dt, nz = player.z + vz*dt;
-        if (groundAt(nx, player.z) !== null){ moved += Math.abs(nx-player.x); player.x = nx; } else { player.jvx = 0; vx *= ice ? -.35 : 1; }
-        if (groundAt(player.x, nz) !== null){ moved += Math.abs(nz-player.z); player.z = nz; } else { player.jvz = 0; vz *= ice ? -.35 : 1; }
-        const intoWater = !frozen && isWater(player.x + vx*.25, player.z + vz*.25);   // walking (or jumping) into the lake
-        waterPush = intoWater ? waterPush + dt : 0; if (waterPush > .35){ waterPush = 0; coldWarning(); }
+        if (groundAt(nx, player.z) !== null){ moved += Math.abs(nx-player.x); player.x = nx; } else { player.jvx = 0; vx *= ice ? -.35 : lake ? 0 : 1; }
+        if (groundAt(player.x, nz) !== null){ moved += Math.abs(nz-player.z); player.z = nz; } else { player.jvz = 0; vz *= ice ? -.35 : lake ? 0 : 1; }
       }
       player.sx = vx; player.sz = vz;
       me.speed = player.grounded && moved > 0.0001 ? Math.hypot(vx, vz) : 0;
-      if (player.grounded && m > .08 && !ice){
+      if (player.grounded && m > .08 && !lake){
         const nearBench = benchAt(player.x, player.z);
         if (!benchArmed && nearBench < 0) benchArmed = true;
         if (benchArmed && nearBench >= 0) sitOnBench(nearBench);
@@ -2347,7 +2386,7 @@ function frame(){
   { const want = Math.atan2(camera.position.x - chartRoot.position.x, camera.position.z - chartRoot.position.z);
     chartRoot.rotation.y = lerpAngle(chartRoot.rotation.y, want, 1 - Math.exp(-dt * .6)); }
   for (const ch of charts){ ch.g.position.y = ch.baseY + Math.sin(t*.55 + ch.ph)*.1; ch.g.rotation.z = Math.sin(t*.4 + ch.ph)*.006; }
-  flies(t);
+  flies(t); splash.update(dt);
   // breathing guide: 4s in, 6s out
   if (me && me.sit){
     zenT = (performance.now() - zenStart) / 1000; const c = zenT % 10, inhale = c < 4, a = inhale ? c/4 : 1 - (c-4)/6;
