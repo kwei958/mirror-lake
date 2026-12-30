@@ -105,7 +105,7 @@ def members():
         if not lo <= len(got) <= hi: raise ValueError(f"{title}: {len(got)} symbols")
         return got
     try:
-        new = {"at": int(time.time()), "sp": page("List of S&P 500 companies", 'id="constituents"', 490, 515), "nq": page("List of NASDAQ-100 companies", 'id="constituents"', 95, 112)}
+        new = {**old, "at": int(time.time()), "sp": page("List of S&P 500 companies", 'id="constituents"', 490, 515), "nq": page("List of NASDAQ-100 companies", 'id="constituents"', 95, 112)}
         json.dump(new, open("constituents.json", "w"), separators=(",", ":")); return new
     except Exception as e:
         print("members:", e, file=sys.stderr)

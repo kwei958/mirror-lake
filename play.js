@@ -1,4 +1,5 @@
 // The lakeside arcade (minesweeper, solitaire), the headline board, the 52-week-high leaderboard and the guessing board.
+import { loadMap, mapView, lightView, MARKET_CSS } from './market.js?v=1';
 import { groveView, GROVE_CSS } from './grove.js?v=1';
 const CSS = `
 #panel{position:fixed;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:rgba(52,46,18,.42);padding:12px}
@@ -73,6 +74,7 @@ const CSS = `
   #panel .box{height:100%;border-radius:0;border:0}
   #panel .top{padding:10px 8px 8px 14px;gap:6px}
   #panel .top h2{font-size:17px}
+  #panel .top.three h2{display:none}#panel .top.three .tabs{margin-left:0}
   .pt{padding:8px 10px}
   #panel .body{padding:12px 10px 24px;flex:1}
   .hi td,.hi th{padding-left:4px;padding-right:4px}
@@ -386,17 +388,20 @@ function highsView(body){
 
 // ---------------- the panel ----------------
 export function createPanel({ store, onOpen, onClose, grove }){
-  document.head.append(el('style', '', CSS + GROVE_CSS));
+  document.head.append(el('style', '', CSS + GROVE_CSS + MARKET_CSS));
   const root = el('div'); root.id = 'panel'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
   const box = el('div', 'box'), top = el('div', 'top'), h = el('h2'), tabs = el('div', 'tabs'), x = btn('x', '✕', close); x.setAttribute('aria-label', '닫기');
   let body = el('div', 'body'), stop = null, kind = null; top.append(h, tabs, x); box.append(top, body); root.append(box); document.body.append(root);
-  const T = { arcade: '호숫가 오락실', news: '오늘의 헤드라인', highs: '52주 신고가', grove: '내일의 지수' };
+  const T = { arcade: '호숫가 오락실', news: '오늘의 헤드라인', map: '오늘의 시장', light: '오늘의 시장', highs: '오늘의 시장', grove: '내일의 지수' };
   function swap(fn){ if (stop) stop(); stop = null; const b = el('div', 'body'); body.replaceWith(b); body = b; stop = fn(b) || null; }
   function game(g){ store.set('mk_game', g); [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.g === g)); swap(b => g === 'sol' ? solitaire(b, store) : minesweeper(b, store)); }
   async function open(k){
     if (!root.classList.contains('show')){ if (onOpen() === false) return; root.classList.add('show'); }
-    kind = k; h.textContent = T[k]; root.setAttribute('aria-label', T[k]); tabs.replaceChildren();
-    if (k === 'arcade'){ for (const [g, t] of [['mine', '지뢰찾기'], ['sol', '카드놀이']]){ const b = btn('pt', t, () => game(g)); b.dataset.g = g; tabs.append(b); } game(store.get('mk_game') || 'mine'); }
+    if (k === 'market') k = store.get('mk_market') || 'map';
+    kind = k; const mk = k === 'map' || k === 'light' || k === 'highs'; top.classList.toggle('three', mk); h.textContent = T[k]; root.setAttribute('aria-label', T[k]); tabs.replaceChildren();
+    if (mk){ store.set('mk_market', k); for (const [g, t] of [['map', '시장 지도'], ['light', '하이라이트'], ['highs', '52주 신고가']]) tabs.append(btn('pt' + (g === k ? ' on' : ''), t, () => open(g))); }
+    if (k === 'map' || k === 'light'){ swap(b => { b.append(el('div', 'msg', '불러오는 중…')); }); await loadMap(); if (kind !== k) return; swap(k === 'map' ? mapView : lightView); }
+    else if (k === 'arcade'){ for (const [g, t] of [['mine', '지뢰찾기'], ['sol', '카드놀이']]){ const b = btn('pt', t, () => game(g)); b.dataset.g = g; tabs.append(b); } game(store.get('mk_game') || 'mine'); }
     else if (k === 'grove'){ await grove.ready(); if (kind !== k) return; swap(b => groveView(b, grove)); }
     else {
       const view = k === 'news' ? newsView : highsView;
