@@ -1938,6 +1938,7 @@ const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').
     updateWisdom(false); subscribeWisdom(); me.setGold(store.get(goldKey()) === '1');
     state = 'play'; lastSent = ''; sendPresence(true); updateCount();
     if (note) setTimeout(() => toast('🔒 ' + note), 600);
+    if (firstEnter) setTimeout(() => { if (frozen) showNote('⛸ 겨울 호수 안내', '겨울에는 호수에서 스케이트를 탈 수 있어요', true); }, 900);
     if (firstEnter) setTimeout(() => {
       praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 오락실과 뉴스 게시판, 신고가 순위판도 들러 보세요');
       praise('egghint', '호수에서 오래 머물 경우 이스터에그를 발견하게 될지도 모릅니다', '서두르지 않는 마음에게만 보이는 선물이에요', { repeat: true });
