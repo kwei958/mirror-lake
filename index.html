@@ -106,13 +106,23 @@
   #entry label{display:block;text-align:left;font-size:13px;color:var(--ink2);margin:0 0 6px 2px}
   #entry .card{max-height:calc(100dvh - 20px);overflow:auto}
   #entry #earth{margin:-6px 0 14px;padding:10px 12px;border-radius:12px;background:#f6e3ae;border:1px solid #d9b56a;color:#5d3f0c;font-size:16px;line-height:1.4}
-  #who{display:grid;grid-template-columns:1fr 128px;gap:10px}
-  #entry #pinNote{margin:8px 2px 0;text-align:left;font-size:12.5px;line-height:1.55;color:var(--ink2);word-break:keep-all}
-  #entry #pinNote.bad{color:#b0301f;font-weight:700;font-size:14px}
-  #pin{-webkit-text-security:disc;letter-spacing:.12em}
-  #pin::placeholder{letter-spacing:0;font-size:14px}
-  #nick,#pin{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fffdf5;color:var(--ink);outline:none}
-  #nick:focus,#pin:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(63,107,53,.15)}
+  #entry #nickNote{margin:8px 2px 14px;text-align:left;font-size:13px;line-height:1.5;color:var(--ink2);word-break:keep-all}
+  #nick{width:100%;font:inherit;font-size:18px;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:#fffdf5;color:var(--ink);outline:none}
+  #nick:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(63,107,53,.15)}
+  #more{margin-top:8px;text-align:left}
+  #more summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;font-size:14.5px;color:var(--ink2);list-style:none;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(63,107,53,.35)}
+  #more summary::-webkit-details-marker{display:none}
+  #more[open] summary{margin-bottom:8px}
+  #quick{position:fixed;left:50%;bottom:118px;transform:translate(-50%,16px);z-index:24;width:min(380px,calc(100vw - 28px));padding:14px 16px 16px;background:rgba(252,247,232,.97);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;visibility:hidden}
+  #quick.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;visibility:visible}
+  body.touch #quick{bottom:calc(262px + env(safe-area-inset-bottom))}
+  body.zen #quick{display:none}
+  #quick h3{margin:2px 40px 2px 2px;font:700 17px/1.45 "Gowun Batang",serif;word-break:keep-all}
+  #quick p{margin:0 2px 11px;font-size:13.5px;line-height:1.5;color:var(--ink2);word-break:keep-all}
+  #quick .qx{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;font-size:17px;color:var(--ink2)}
+  #quick .qp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #quick .qp button{min-height:54px;border:2px solid var(--line);border-radius:14px;background:#fffdf5;font:700 18px/1 "Gowun Batang",serif}
+  #quick .qp .u{color:#c0392b}#quick .qp .d{color:#2d5fa8}
   #swatches{display:flex;gap:10px;margin:8px 0 20px 2px}
   #swatches button{width:32px;height:32px;border-radius:50%;border:3px solid #fffdf5;box-shadow:0 0 0 1px var(--line)}
   #swatches button.on{box-shadow:0 0 0 2px var(--ink)}
@@ -227,7 +237,7 @@
     <button class="iconbtn" id="btnSound" title="소리 켜기/끄기">🔊</button>
   </div>
   <div class="row" id="places">
-    <button class="iconbtn" data-k="arcade">오락실</button><button class="iconbtn" data-k="news">뉴스</button><button class="iconbtn" data-k="market">시장</button><button class="iconbtn" data-k="grove"><span>지수 </span>맞히기</button>
+    <button class="iconbtn" data-k="arcade">오락실</button><button class="iconbtn" data-k="news">뉴스</button><button class="iconbtn" data-k="market">시장</button><button class="iconbtn" data-k="grove"><span>나의 </span>나무</button>
   </div>
   <div class="seg card" id="periods">
     <span>호수 위 지수</span>
@@ -255,26 +265,28 @@
 <button id="enterPlace"></button>
 <button id="jumpFloat" title="점프"><b>⤒</b><em>점프</em></button>
 
+<div id="quick" role="region" aria-label="내일의 지수 맞히기"><button type="button" class="qx" aria-label="닫기">✕</button><h3></h3><p></p><div class="qp"><button type="button" class="u" data-d="1">▲ 오른다</button><button type="button" class="d" data-d="-1">▼ 내린다</button></div></div>
 <div id="entry">
   <form class="card" id="entryForm" autocomplete="off">
     <h2><small>明 鏡 止 水</small>명경지수 호숫가</h2>
     <p class="sub">흔들리는 시장 속, 잠시 맑은 물가에 앉아 쉬어 가요</p>
     <p id="earth"><b>어스 닉네임</b>으로 들어와 주세요</p>
-    <div id="who"><div><label for="nick">닉네임</label><input id="nick" maxlength="12" placeholder="어스 닉네임" /></div>
-    <div><label for="pin">비밀번호 (선택)</label><input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="숫자 4자리" autocomplete="off" /></div></div>
-    <p id="pinNote">비밀번호를 정하면 다른 사람이 이 닉네임으로 들어오는 걸 막아 줘요. 비워 두고 들어가도 돼요. 은행 등에서 쓰는 번호는 넣지 마세요.</p>
-    <label style="margin-top:14px">망토 색</label>
-    <div id="swatches"></div>
-    <label style="margin-top:14px">배경</label>
-    <div id="themePick"><button type="button" data-t="winter">❄️ 겨울</button><button type="button" data-t="orig">🍃 오리지널</button></div>
-    <label>음악</label>
-    <div id="musicPick"><button type="button" data-m="piano">🎹 잔잔한 피아노</button><button type="button" data-m="club">🎧 클럽 뮤직</button></div>
+    <label for="nick">닉네임</label><input id="nick" maxlength="12" placeholder="어스 닉네임" />
+    <p id="nickNote">같은 닉네임으로 들어오면 나무와 기록이 이어져요.</p>
     <div id="fullMsg">호수가 만석입니다.<br>잠시 후 다시 방문해 주세요.</div>
     <button id="go" type="submit">호숫가로 들어가기</button>
     <div id="capNote"></div>
-    <p class="tip">호수에 들어가 보세요. 겨울 배경에서는 스케이트 ⛸, 오리지널에서는 오리발 수영 🤿<br>방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>피아노는 네 곡이, 클럽 뮤직은 10분짜리 프렌치 하우스가 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
-    <p class="tip">이 기기에는 닉네임, 설정, 게임 기록만 저장해요. 닉네임과 호수 안에서의 움직임, 나무와 지수 선택은 다른 방문객에게 보여요.</p>
-    <p class="credit">음악: 위즈덤투스 피아노곡, 클럽 하우스 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 베이스·기타 음색 tonejs-instruments (N. Brosowsky, CC BY 3.0)</p>
+    <details id="more"><summary>꾸미기 · 안내</summary>
+      <label>망토 색</label>
+      <div id="swatches"></div>
+      <label>배경</label>
+      <div id="themePick"><button type="button" data-t="winter">❄️ 겨울</button><button type="button" data-t="orig">🍃 오리지널</button></div>
+      <label>음악</label>
+      <div id="musicPick"><button type="button" data-m="piano">🎹 잔잔한 피아노</button><button type="button" data-m="club">🎧 클럽 뮤직</button></div>
+      <p class="tip">방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요. 호수에서는 겨울 배경이면 스케이트 ⛸, 오리지널이면 오리발 수영 🤿</p>
+      <p class="tip">이 기기에는 닉네임, 설정, 게임 기록만 저장해요. 닉네임과 호수 안에서의 움직임, 나무와 지수 선택, 소원등은 다른 방문객에게 보여요.</p>
+      <p class="credit">음악: 위즈덤투스 피아노곡, 클럽 하우스 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 베이스·기타 음색 tonejs-instruments (N. Brosowsky, CC BY 3.0)</p>
+    </details>
   </form>
 </div>
 
@@ -282,9 +294,9 @@
 import * as THREE from 'three';
 import { Reflector } from './lib/Reflector.js';
 import { mergeGeometries } from './lib/BufferGeometryUtils.js';
-import { createPanel, loadFeed, FEED, headlines, ago } from './play.js?v=7';
+import { createPanel, loadFeed, FEED, headlines, ago } from './play.js?v=8';
 import { loadMap, drawMap, boardLine } from './market.js?v=1';
-import * as GV from './grove.js?v=1';
+import * as GV from './grove.js?v=2';
 
 const MARKET = {"sp":[["2025-11-03",6851.97],["2025-11-04",6771.55],["2025-11-05",6796.29],["2025-11-06",6720.32],["2025-11-07",6728.8],["2025-11-10",6832.43],["2025-11-11",6846.61],["2025-11-12",6850.92],["2025-11-13",6737.49],["2025-11-14",6734.11],["2025-11-17",6672.41],["2025-11-18",6617.32],["2025-11-19",6642.16],["2025-11-20",6538.76],["2025-11-21",6602.99],["2025-11-24",6705.12],["2025-11-25",6765.88],["2025-11-26",6812.61],["2025-11-28",6849.09],["2025-12-01",6812.63],["2025-12-02",6829.37],["2025-12-03",6849.72],["2025-12-04",6857.12],["2025-12-05",6870.4],["2025-12-08",6846.51],["2025-12-09",6840.51],["2025-12-10",6886.68],["2025-12-11",6901.0],["2025-12-12",6827.41],["2025-12-15",6816.51],["2025-12-16",6800.26],["2025-12-17",6721.43],["2025-12-18",6774.76],["2025-12-19",6834.5],["2025-12-22",6878.49],["2025-12-23",6909.79],["2025-12-24",6932.05],["2025-12-26",6929.94],["2025-12-29",6905.74],["2025-12-30",6896.24],["2025-12-31",6845.5],["2026-01-02",6858.47],["2026-01-05",6902.05],["2026-01-06",6944.82],["2026-01-07",6920.93],["2026-01-08",6921.46],["2026-01-09",6966.28],["2026-01-12",6977.27],["2026-01-13",6963.74],["2026-01-14",6926.6],["2026-01-15",6944.47],["2026-01-16",6940.01],["2026-01-20",6796.86],["2026-01-21",6875.62],["2026-01-22",6913.35],["2026-01-23",6915.61],["2026-01-26",6950.23],["2026-01-27",6978.6],["2026-01-28",6978.03],["2026-01-29",6969.01],["2026-01-30",6939.03],["2026-02-02",6976.44],["2026-02-03",6917.81],["2026-02-04",6882.72],["2026-02-05",6798.4],["2026-02-06",6932.3],["2026-02-09",6964.82],["2026-02-10",6941.81],["2026-02-11",6941.47],["2026-02-12",6832.76],["2026-02-13",6836.17],["2026-02-17",6843.22],["2026-02-18",6881.31],["2026-02-19",6861.89],["2026-02-20",6909.51],["2026-02-23",6837.75],["2026-02-24",6890.07],["2026-02-25",6946.13],["2026-02-26",6908.86],["2026-02-27",6878.88],["2026-03-02",6881.62],["2026-03-03",6816.63],["2026-03-04",6869.5],["2026-03-05",6830.71],["2026-03-06",6740.02],["2026-03-09",6795.99],["2026-03-10",6781.48],["2026-03-11",6775.8],["2026-03-12",6672.62],["2026-03-13",6632.19],["2026-03-16",6699.38],["2026-03-17",6716.09],["2026-03-18",6624.7],["2026-03-19",6606.49],["2026-03-20",6506.48],["2026-03-23",6581.0],["2026-03-24",6556.37],["2026-03-25",6591.9],["2026-03-26",6477.16],["2026-03-27",6368.85],["2026-03-30",6343.72],["2026-03-31",6528.52],["2026-04-01",6575.32],["2026-04-02",6582.69],["2026-04-06",6611.83],["2026-04-07",6616.85],["2026-04-08",6782.81],["2026-04-09",6824.66],["2026-04-10",6816.89],["2026-04-13",6886.24],["2026-04-14",6967.38],["2026-04-15",7022.95],["2026-04-16",7041.28],["2026-04-17",7126.06],["2026-04-20",7109.14],["2026-04-21",7064.01],["2026-04-22",7137.9],["2026-04-23",7108.4],["2026-04-24",7165.08],["2026-04-27",7173.91],["2026-04-28",7138.8],["2026-04-29",7135.95],["2026-04-30",7209.01],["2026-05-01",7230.12],["2026-05-04",7200.75],["2026-05-05",7259.22],["2026-05-06",7365.12],["2026-05-07",7337.11],["2026-05-08",7398.93],["2026-05-11",7412.84],["2026-05-12",7400.96],["2026-05-13",7444.25],["2026-05-14",7501.24],["2026-05-15",7408.5],["2026-05-18",7403.05],["2026-05-19",7353.61],["2026-05-20",7432.97],["2026-05-21",7445.72],["2026-05-22",7473.47],["2026-05-26",7519.12],["2026-05-27",7520.36],["2026-05-28",7563.63],["2026-05-29",7580.06],["2026-06-01",7599.96],["2026-06-02",7609.78],["2026-06-03",7553.68],["2026-06-04",7584.31],["2026-06-05",7383.74],["2026-06-08",7405.73],["2026-06-09",7386.65],["2026-06-10",7266.99],["2026-06-11",7394.3],["2026-06-12",7431.46],["2026-06-15",7554.29],["2026-06-16",7511.35],["2026-06-17",7420.1],["2026-06-18",7500.58],["2026-06-22",7472.79],["2026-06-23",7365.46],["2026-06-24",7358.22],["2026-06-25",7357.49],["2026-06-26",7354.02],["2026-06-29",7440.43],["2026-06-30",7499.36],["2026-07-01",7483.23],["2026-07-02",7483.24],["2026-07-06",7537.43],["2026-07-07",7503.85],["2026-07-08",7482.71],["2026-07-09",7543.64],["2026-07-10",7575.39],["2026-07-13",7515.34],["2026-07-14",7543.59],["2026-07-15",7572.4],["2026-07-16",7533.77],["2026-07-17",7457.69],["2026-07-20",7443.28],["2026-07-21",7509.2],["2026-07-22",7498.96],["2026-07-23",7408.3],["2026-07-24",7411.98],["2026-07-27",7413.18],["2026-07-28",7428.78],["2026-07-29",7316.15],["2026-07-30",7437.63],["2026-07-31",7489.72],["2026-08-03",7600.5],["2026-08-04",7736.52],["2026-08-05",7723.55],["2026-08-06",7709.96],["2026-08-07",7757.64],["2026-08-10",7753.11],["2026-08-11",7728.2],["2026-08-12",7748.5],["2026-08-13",7798.99],["2026-08-14",7785.76],["2026-08-17",7745.06],["2026-08-18",7691.76],["2026-08-19",7707.98],["2026-08-20",7641.16],["2026-08-21",7674.37],["2026-08-24",7652.86],["2026-08-25",7677.28],["2026-08-26",7675.7],["2026-08-27",7730.99],["2026-08-28",7711.76],["2026-08-31",7686.14],["2026-09-01",7631.47],["2026-09-02",7666.6],["2026-09-03",7747.71],["2026-09-04",7718.6],["2026-09-08",7673.52],["2026-09-09",7636.36],["2026-09-10",7591.7],["2026-09-11",7656.98],["2026-09-14",7619.98],["2026-09-15",7585.73],["2026-09-16",7551.81],["2026-09-17",7637.76],["2026-09-18",7650.5],["2026-09-21",7764.7],["2026-09-22",7764.64],["2026-09-23",7706.03],["2026-09-24",7704.13],["2026-09-25",7743.41],["2026-09-28",7683.69],["2026-09-29",7670.84],["2026-09-30",7651.54],["2026-10-01",7666.45],["2026-10-02",7722.72],["2026-10-05",7773.95],["2026-10-06",7818.93],["2026-10-07",7801.77],["2026-10-08",7765.36],["2026-10-09",7811.54],["2026-10-12",7807.24],["2026-10-13",7805.45],["2026-10-14",7718.94],["2026-10-15",7744.06],["2026-10-16",7659.44],["2026-10-19",7690.73],["2026-10-20",7712.57],["2026-10-21",7757.17],["2026-10-22",7663.43],["2026-10-23",7623.68],["2026-10-26",7676.77],["2026-10-27",7722.6],["2026-10-28",7743.98],["2026-10-29",7720.39],["2026-10-30",7580.07],["2026-11-02",7541.4],["2026-11-03",7568.92],["2026-11-04",7688.62],["2026-11-05",7353.73],["2026-11-06",7376.86],["2026-11-09",7549.94],["2026-11-10",7520.93],["2026-11-11",7619.38],["2026-11-12",7592.4],["2026-11-13",7561.67],["2026-11-16",7416.59],["2026-11-17",7340.53],["2026-11-18",7323.63]],"nq":[["2025-11-03",25972.94],["2025-11-04",25435.7],["2025-11-05",25620.03],["2025-11-06",25130.04],["2025-11-07",25059.81],["2025-11-10",25611.74],["2025-11-11",25533.49],["2025-11-12",25517.33],["2025-11-13",24993.46],["2025-11-14",25008.24],["2025-11-17",24799.92],["2025-11-18",24503.1],["2025-11-19",24640.52],["2025-11-20",24054.38],["2025-11-21",24239.57],["2025-11-24",24873.85],["2025-11-25",25018.36],["2025-11-26",25236.94],["2025-11-28",25434.89],["2025-12-01",25342.85],["2025-12-02",25555.86],["2025-12-03",25606.54],["2025-12-04",25581.7],["2025-12-05",25692.05],["2025-12-08",25627.95],["2025-12-09",25668.69],["2025-12-10",25776.44],["2025-12-11",25686.68],["2025-12-12",25196.73],["2025-12-15",25067.26],["2025-12-16",25132.94],["2025-12-17",24647.61],["2025-12-18",25019.37],["2025-12-19",25346.18],["2025-12-22",25461.7],["2025-12-23",25587.83],["2025-12-24",25656.15],["2025-12-26",25644.39],["2025-12-29",25525.56],["2025-12-30",25462.56],["2025-12-31",25249.85],["2026-01-02",25206.17],["2026-01-05",25401.32],["2026-01-06",25639.71],["2026-01-07",25653.9],["2026-01-08",25507.1],["2026-01-09",25766.26],["2026-01-12",25787.66],["2026-01-13",25741.95],["2026-01-14",25465.94],["2026-01-15",25547.08],["2026-01-16",25529.26],["2026-01-20",24987.57],["2026-01-21",25326.58],["2026-01-22",25518.35],["2026-01-23",25605.47],["2026-01-26",25713.21],["2026-01-27",25939.74],["2026-01-28",26022.79],["2026-01-29",25884.3],["2026-01-30",25552.39],["2026-02-02",25738.61],["2026-02-03",25338.62],["2026-02-04",24891.24],["2026-02-05",24548.69],["2026-02-06",25075.77],["2026-02-09",25268.14],["2026-02-10",25127.64],["2026-02-11",25201.26],["2026-02-12",24687.61],["2026-02-13",24732.73],["2026-02-17",24701.6],["2026-02-18",24898.87],["2026-02-19",24797.34],["2026-02-20",25012.62],["2026-02-23",24708.94],["2026-02-24",24977.04],["2026-02-25",25329.04],["2026-02-26",25034.37],["2026-02-27",24960.04],["2026-03-02",24992.6],["2026-03-03",24720.08],["2026-03-04",25093.68],["2026-03-05",25020.41],["2026-03-06",24643.01],["2026-03-09",24967.25],["2026-03-10",24956.47],["2026-03-11",24965.01],["2026-03-12",24533.58],["2026-03-13",24380.73],["2026-03-16",24655.34],["2026-03-17",24780.42],["2026-03-18",24425.09],["2026-03-19",24355.28],["2026-03-20",23898.15],["2026-03-23",24188.59],["2026-03-24",24002.45],["2026-03-25",24162.98],["2026-03-26",23586.99],["2026-03-27",23132.77],["2026-03-30",22953.38],["2026-03-31",23740.19],["2026-04-01",24019.99],["2026-04-02",24045.53],["2026-04-06",24192.17],["2026-04-07",24202.37],["2026-04-08",24903.17],["2026-04-09",25082.09],["2026-04-10",25116.34],["2026-04-13",25383.72],["2026-04-14",25842.0],["2026-04-15",26204.58],["2026-04-16",26333.0],["2026-04-17",26672.43],["2026-04-20",26590.34],["2026-04-21",26479.47],["2026-04-22",26937.27],["2026-04-23",26782.62],["2026-04-24",27303.67],["2026-04-27",27305.68],["2026-04-28",27029.01],["2026-04-29",27186.99],["2026-04-30",27452.12],["2026-05-01",27710.36],["2026-05-04",27651.82],["2026-05-05",28015.06],["2026-05-06",28599.17],["2026-05-07",28563.95],["2026-05-08",29234.99],["2026-05-11",29320.66],["2026-05-12",29064.8],["2026-05-13",29366.94],["2026-05-14",29580.3],["2026-05-15",29125.2],["2026-05-18",28994.37],["2026-05-19",28818.84],["2026-05-20",29297.7],["2026-05-21",29357.27],["2026-05-22",29481.64],["2026-05-26",30001.32],["2026-05-27",29973.57],["2026-05-28",30223.89],["2026-05-29",30333.18],["2026-06-01",30513.86],["2026-06-02",30660.6],["2026-06-03",30571.24],["2026-06-04",30407.81],["2026-06-05",28957.6],["2026-06-08",29414.26],["2026-06-09",29084.5],["2026-06-10",28508.03],["2026-06-11",29446.18],["2026-06-12",29635.95],["2026-06-15",30543.92],["2026-06-16",29968.13],["2026-06-17",29670.95],["2026-06-18",30406.19],["2026-06-22",30347.08],["2026-06-23",29347.27],["2026-06-24",29220.06],["2026-06-25",29440.32],["2026-06-26",29118.24],["2026-06-29",29774.75],["2026-06-30",30276.35],["2026-07-01",29809.13],["2026-07-02",29329.21],["2026-07-06",29697.87],["2026-07-07",29173.02],["2026-07-08",29252.56],["2026-07-09",29727.1],["2026-07-10",29825.11],["2026-07-13",29264.1],["2026-07-14",29586.29],["2026-07-15",29502.6],["2026-07-16",29025.77],["2026-07-17",28592.66],["2026-07-20",28604.23],["2026-07-21",29155.18],["2026-07-22",28998.1],["2026-07-23",28454.81],["2026-07-24",28128.34],["2026-07-27",28039.21],["2026-07-28",27763.13],["2026-07-29",27192.31],["2026-07-30",28106.35],["2026-07-31",28274.2],["2026-08-03",28776.8],["2026-08-04",29733.16],["2026-08-05",29487.79],["2026-08-06",29373.33],["2026-08-07",29722.3],["2026-08-10",29621.8],["2026-08-11",29525.48],["2026-08-12",29742.6],["2026-08-13",30084.5],["2026-08-14",30046.14],["2026-08-17",29995.38],["2026-08-18",29490.96],["2026-08-19",29426.02],["2026-08-20",29213.16],["2026-08-21",29308.86],["2026-08-24",29023.18],["2026-08-25",29209.23],["2026-08-26",29224.52],["2026-08-27",29641.56],["2026-08-28",29433.43],["2026-08-31",29456.97],["2026-09-01",29077.22],["2026-09-02",29143.33],["2026-09-03",29482.32],["2026-09-04",29544.16],["2026-09-08",29507.7],["2026-09-09",29421.55],["2026-09-10",29103.51],["2026-09-11",29368.44],["2026-09-14",29127.16],["2026-09-15",28937.84],["2026-09-16",28945.06],["2026-09-17",29446.98],["2026-09-18",29644.17],["2026-09-21",30482.35],["2026-09-22",30732.4],["2026-09-23",30470.29],["2026-09-24",30478.86],["2026-09-25",30608.13],["2026-09-28",30276.81],["2026-09-29",30339.33],["2026-09-30",30408.5],["2026-10-01",30501.56],["2026-10-02",30807.93],["2026-10-05",31076.44],["2026-10-06",31224.69],["2026-10-07",31160.08],["2026-10-08",30725.81],["2026-10-09",30883.15],["2026-10-12",30664.7],["2026-10-13",30569.48],["2026-10-14",29950.82],["2026-10-15",29935.59],["2026-10-16",29187.55],["2026-10-19",29529.34],["2026-10-20",29490.28],["2026-10-21",29822.52],["2026-10-22",28958.69],["2026-10-23",28957.53],["2026-10-26",29273.4],["2026-10-27",29651.44],["2026-10-28",29813.16],["2026-10-29",29402.51],["2026-10-30",28384.85],["2026-11-02",27989.82],["2026-11-03",28180.26],["2026-11-04",28437.17],["2026-11-05",26629.81],["2026-11-06",26989.99],["2026-11-09",27907.63],["2026-11-10",27740.8],["2026-11-11",28374.25],["2026-11-12",28289.19],["2026-11-13",27943.74],["2026-11-16",27197.15],["2026-11-17",27001.78],["2026-11-18",27116.26],["2026-11-19",26517.05]]};
 async function loadMarket(){
@@ -849,14 +861,15 @@ const PLACES = [
   { k: 'arcade', x: -8.2, z: 43.6, r: 1.75, label: '오락실 들어가기' },
   { k: 'news', x: 7.6, z: 42.6, r: 1.1, label: '오늘의 헤드라인 보기' },
   { k: 'highs', x: 16.6, z: 44.4, r: 1.1, label: '52주 신고가 보기' },
-  { k: 'grove', x: 11.6, z: 44.6, r: 1.1, label: '내일의 지수 맞히기' },
+  { k: 'grove', x: 11.6, z: 44.6, r: 1.1, open: 'guess', label: '내일의 지수 맞히기' },
   { k: 'map', x: -21.4, z: 41.6, r: 1.6, big: 1.35, label: '오늘의 시장 지도 보기' },
 ];
-let nearPlace = null; const TREEDOOR = { k: 'grove', label: '내 나무 돌보기' };
+let nearPlace = null; const TREEDOOR = { k: 'grove', label: '내 나무 돌보기' }, BIGDOOR = { k: 'grove', label: '함께 키우는 나무 보기' }, WISHDOOR = { k: 'wish', label: '소원등 띄우기' };
+function enterNear(){ if (nearPlace.k === 'help') Grove.help(nearPlace.id); else openPlace(nearPlace.open || nearPlace.k); }
 const panel = createPanel({ store,
   onOpen: () => { if (!me || state !== 'play') return false; state = 'panel'; keys.clear(); $('#enterPlace').classList.remove('show'); },
-  onClose: () => { state = 'play'; keys.clear(); nearPlace = null; if (Grove.fx){ Grove.sprinkle(); Grove.fx = false; } },
-  grove: { state: () => Grove.s, sp: () => MARKET.sp, today: () => todayKey(), last: () => Grove.last, pick: d => Grove.pick(d), water: () => Grove.water(), ready: () => Grove.fresh() } });
+  onClose: () => { state = 'play'; keys.clear(); nearPlace = null; if (Grove.fx){ Grove.sprinkle(Grove.fx); Grove.fx = null; } },
+  grove: { state: () => Grove.s, sp: () => MARKET.sp, today: () => todayKey(), last: () => Grove.last, pick: d => Grove.pick(d), water: () => Grove.water(), help: id => Grove.help(id), neighbours: () => Grove.neighbours(), me: () => nickHash(myName), wish: k => Wishes.send(k), ready: () => Grove.fresh() } });
 function openPlace(k){ panel.open(k); }
 const cut = (c, t, w) => { if (c.measureText(t).width <= w) return t; while (t && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
 function drawPlace(P){
@@ -925,20 +938,25 @@ function checkPlaces(){
   let best = null, bd = 1e9;
   if (state === 'play' && !bench && !me.sit) for (const P of PLACES){ let d = Math.hypot(player.x - P.x, player.z - P.z); if (d < P.r + 3.2 && d < bd){ bd = d; best = P; } }
   if (!best && state === 'play' && !bench && !me.sit && Math.hypot(player.x - MYTREE.x, player.z - MYTREE.z) < 3.4) best = TREEDOOR;
+  if (!best && state === 'play' && !bench && !me.sit){
+    if (Math.hypot(player.x - BIGTREE.x, player.z - BIGTREE.z) < 4.4) best = BIGDOOR;
+    else if (Wishes.at && Math.hypot(player.x - Wishes.at.x, player.z - Wishes.at.z) < 2.3) best = WISHDOOR;
+    else if (Grove.s && Grove.s.hd !== todayKey()){ let hd = 2.5; for (const [id, T] of Grove.trees){ const d = T.mine ? 9 : Math.hypot(player.x - T.x, player.z - T.z); if (d < hd){ hd = d; best = T.door ||= { k: 'help', id, label: `${T.n}님 나무에 물 주기` }; } } }
+  }
   if (best === nearPlace) return; nearPlace = best; const b = $('#enterPlace'); b.classList.toggle('show', !!best);
   if (best) b.textContent = best.label + (isTouch ? '' : ' (F)');
 }
 // ---------------- the grove: a tree for every nickname, watered once a day ----------------
-const MYTREE = { x: -8.8, z: 53.6 };
+const MYTREE = { x: -8.8, z: 53.6 }, BIGTREE = { x: -15.6, z: 42.6 };
 const Grove = {
-  s: null, last: null, fx: false, trees: new Map(), spots: null, models: [], dirty: true, loadedAt: Date.now(),
+  s: null, last: null, fx: null, trees: new Map(), spots: null, models: [], dirty: true, loadedAt: Date.now(),
   key: n => 'mk_grove_' + nickHash(n), topic: n => `${NET.root}/grove/${nickHash(n)}`,
   // the visitor's own state: the longest-lived copy among this device and the relays
   enter(){
     let mine = null; try { const m = JSON.parse(store.get(this.key(myName)) || 'null'); if (GV.valid(m)) mine = m; } catch(e){}
     const net = GV.GROVE.get(nickHash(myName)); let s = net && (!mine || GV.better(net, mine)) ? net : mine;
-    this.last = null; this.s = s ? { ...s, n: myName } : GV.blank(myName, todayKey());
-    this.settle(); if (this.s.w || this.s.tot) this.save(); this.mark();
+    this.last = null; this.s = s ? { ...GV.full(s), n: myName } : GV.blank(myName, todayKey());
+    this.settle(); if (this.s.w || this.s.tot || this.s.mc) this.save(); this.mark(); this.openGifts();
   },
   settle(){ const r = this.s && GV.judge(this.s, MARKET.sp); if (!r) return; this.last = r;
     praise('guess' + r.date, r.hit ? `맞혔어요! ${this.s.st > 1 ? this.s.st + '번 연속이에요.' : '나무에 꽃이 피었어요.'}` : '이번에는 빗나갔어요. 괜찮아요.', GV.resultLine(r), { repeat: true, gold: r.hit }); if (r.hit && me) setTimeout(() => me && me.playEmote('joy'), 2200); },
@@ -950,12 +968,45 @@ const Grove = {
     if (!GV.valid(m) || m.u > Date.now() + 6e5 || cleanName(m.n) !== m.n || nickHash(m.n) !== id) return;
     const old = GV.GROVE.get(id); if (old ? !GV.better(m, old) : GV.GROVE.size >= 600) return;
     GV.GROVE.set(id, m); this.dirty = true;
-    if (this.s && id === nickHash(myName) && GV.better(m, this.s)){ this.s = { ...m }; this.settle(); store.set(this.key(myName), JSON.stringify(this.s)); }   // the same person on another device
+    if (this.s && id === nickHash(myName) && GV.better(m, this.s)){ this.s = GV.full(m); this.settle(); store.set(this.key(myName), JSON.stringify(this.s)); }   // the same person on another device
     clearTimeout(this.mt); this.mt = setTimeout(() => this.mark(), 400);
   },
   async fresh(force){ if (force || Date.now() - this.loadedAt > 600000){ this.loadedAt = Date.now(); const b = MARKET.sp[MARKET.sp.length-1][0]; await Promise.race([loadMarket(), new Promise(r => setTimeout(r, 2500))]); if (MARKET.sp[MARKET.sp.length-1][0] !== b){ redrawCharts(); const had = !!(this.s && this.s.g); this.settle(); if (had) this.save(); } } this.mark(); },
-  pick(d){ const r = this.s && GV.guess(this.s, MARKET.sp, d); if (!r) return; this.save(); if (r === 'drop') this.fx = true; toast(r === 'drop' ? '골랐어요 · 나무에 물이 한 번 갔어요 💧' : '선택을 바꿨어요'); },
-  water(){ const was = this.s ? GV.stageOf(this.s.w) : 0; if (!this.s || !GV.water(this.s, todayKey())) return; this.save(); this.fx = true; const now = GV.stageOf(this.s.w); toast(now > was ? `${GV.STAGES[now][1]}${now < 3 ? '으로' : '로'} 자랐어요 ${GV.STAGES[now][2]}` : '나무가 물을 마셨어요 💧'); },
+  pick(d){ const r = this.s && GV.guess(this.s, MARKET.sp, d); if (!r) return; this.save(); if (r === 'drop') this.spray(MYTREE); toast(r === 'drop' ? '골랐어요 · 나무에 물이 한 번 갔어요 💧' : '선택을 바꿨어요'); },
+  water(){ const was = this.s ? GV.stageOf(this.s.w) : 0; if (!this.s || !GV.water(this.s, todayKey())) return; this.save(); this.spray(MYTREE); const now = GV.stageOf(this.s.w); toast(now > was ? `${GV.STAGES[now][1]}${now < 3 ? '으로' : '로'} 자랐어요 ${GV.STAGES[now][2]}` : '나무가 물을 마셨어요 💧'); },
+  spray(p){ if (state === 'panel') this.fx = { x: p.x, z: p.z }; else this.sprinkle(p); },
+  // ---- neighbours: one drop a day for someone else's tree; it waits on the relay until that person comes by
+  neighbours(){ const me_ = nickHash(myName), day = +todayKey().replaceAll('-', ''); return [...GV.GROVE].filter(([id, s]) => id !== me_ && s.w > 0).map(e => [e, (parseInt(e[0].slice(0, 7), 16) ^ Math.imul(day, 2654435761)) >>> 0]).sort((a, b) => a[1] - b[1]).slice(0, 5).map(q => q[0]); },
+  help(id){
+    const s = this.s, o = GV.GROVE.get(id); if (!s || !o || s.hd === todayKey() || id === nickHash(myName)) return; s.hd = todayKey(); s.w++; s.u = Date.now(); this.save();
+    const j = JSON.stringify({ n: myName, d: todayKey() }); for (const c of NET.clients) if (c.connected) c.publish(`${NET.root}/gift/${id}/${nickHash(myName)}`, j, { retain: true, qos: 0 });
+    const T = this.trees.get(id); if (T) this.spray(T); if (me) me.playEmote('love'); toast(`${o.n}님의 나무에 물을 줬어요 💧 다음에 오면 알려 드릴게요`);
+  },
+  gifts: new Map(),
+  gift(topic, buf){
+    if (!buf || !buf.length || buf.length > 120) return; const [giver, owner] = topic.split('/').reverse(); let m; try { m = JSON.parse(new TextDecoder().decode(buf)); } catch(e){ return; }
+    if (!m || typeof m.n !== 'string' || cleanName(m.n) !== m.n || !m.n || nickHash(m.n) !== giver || giver === owner || !/^20\d\d-\d\d-\d\d$/.test(m.d) || m.d > todayKey() || this.gifts.size >= 60) return;
+    this.gifts.set(owner + giver + m.d, { owner, topic, n: m.n }); clearTimeout(this.gt); this.gt = setTimeout(() => this.openGifts(), 1300);
+  },
+  openGifts(){
+    if (!this.s || !this.gifts.size) return; const me_ = nickHash(myName), key = 'mk_gift_' + me_; let seen = []; try { seen = JSON.parse(store.get(key) || '[]'); } catch(e){} if (!Array.isArray(seen)) seen = [];
+    const names = []; for (const [k, g] of this.gifts){ this.gifts.delete(k); if (g.owner !== me_) continue; for (const c of NET.clients) if (c.connected) c.publish(g.topic, '', { retain: true, qos: 0 }); if (seen.includes(k.slice(8))) continue; seen.push(k.slice(8)); names.push(g.n); }
+    if (!names.length) return; store.set(key, JSON.stringify(seen.slice(-80))); this.s.w = Math.min(9999, this.s.w + names.length); this.s.u = Date.now(); this.save(); this.spray(MYTREE);
+    praise('gift', `${names.slice(0, 3).join(', ')}님${names.length > 3 ? ` 외 ${names.length-3}명` : ''}이 물을 주고 갔어요 💧`, `내 나무가 물을 ${names.length}번 더 마셨어요`, { repeat: true });
+  },
+  stamp(){ const s = this.s; if (!s || !GV.stamp(s, todayKey())) return; this.save(); const n = (s.mc - 1) % 7 + 1; praise('stamp', n === 7 ? '명상 도장 일곱 개를 모았어요!' : `오늘의 명상 도장을 찍었어요 · ${n}/7`, n === 7 ? '나무에 등불이 하나 걸렸어요' : '일곱 개를 모으면 나무에 등불이 걸려요', { gold: n === 7 }); },
+  // ---- the tree everyone grows together
+  big: null,
+  bigTree(){
+    const t = GV.together(), L = [[2,1.7],[3,1.5],[4,1.35],[5,1.25],[6,1.2],[6,1.45],[6,1.7],[6,1.95],[6,2.2]][t.lv], sig = [t.lv, Math.min(60, t.fl)].join(), B = this.big ||= { lv: -1 };
+    if (B.sig !== sig){ B.sig = sig; if (B.g){ scene.remove(B.g); if (B.f) B.f.dispose(); } const M = this.model(L[0]); B.g = new THREE.Group(); const m = new THREE.Mesh(M.geo, treeMat); m.castShadow = m.receiveShadow = true; B.g.add(m); B.f = this.blossoms(M, L[0], Math.min(60, t.fl)); if (B.f) B.g.add(B.f); B.g.scale.setScalar(L[1]); B.g.position.set(BIGTREE.x, 0, BIGTREE.z); scene.add(B.g); B.top = M.H*L[1]; }
+    const txt = t.next ? `물 ${t.w.toLocaleString()} / ${t.next.toLocaleString()}` : `물 ${t.w.toLocaleString()}`;
+    if (B.txt !== txt){ B.txt = txt; const c2 = document.createElement('canvas'); c2.width = 512; c2.height = 192; const c = c2.getContext('2d'); roundRect(c, 16, 16, 480, 160, 36); c.fillStyle = 'rgba(255,247,222,.95)'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#4d7a45'; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2f4f2a'; c.font = '700 50px "Gowun Batang",serif'; c.fillText('함께 키우는 나무', 256, 68); c.font = '42px "Gowun Dodum",sans-serif'; c.fillStyle = '#55704b'; c.fillText(txt, 256, 130);
+      const tx = new THREE.CanvasTexture(c2); tx.colorSpace = THREE.SRGBColorSpace; if (!B.tag){ B.tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })); B.tag.scale.set(2.9, 1.09, 1); B.tag.renderOrder = 9; scene.add(B.tag); } else B.tag.material.map.dispose(); B.tag.material.map = tx; B.tag.material.needsUpdate = true; }
+    B.tag.position.set(BIGTREE.x, B.top + .9, BIGTREE.z);
+    if (this.s && NET.enteredAt && performance.now() - NET.enteredAt > 7000){ const old = parseInt(store.get('mk_big') ?? '-1', 10); if (t.lv > old){ store.set('mk_big', String(t.lv)); if (old >= 0){ petals.start(); praise('big' + t.lv, '함께 키운 나무가 자랐어요!', `모두가 준 물이 ${t.w.toLocaleString()}번 모였어요. 꽃비가 내려요`, { repeat: true, gold: true }); } } }
+  },
+  blossoms(M, i, n){ n = Math.min(n, M.tips.length); if (!n) return null; const f = new THREE.InstancedMesh(this.fgeo ||= new THREE.IcosahedronGeometry(1, 0), this.fmat ||= new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0x5a2030, emissiveIntensity: .35 }), n), m4 = new THREE.Matrix4(), c = new THREE.Color(), q = i < 3 ? .055 : .085 + i*.008; for (let j = 0; j < n; j++){ const t = M.tips[(j*7) % M.tips.length]; m4.makeScale(q, q, q).setPosition(...t); f.setMatrixAt(j, m4); f.setColorAt(j, c.set(['#ffb3c8', '#ffd1de', '#ff9dba'][j%3])); } return f; },
   // ---- in the world
   model(i){
     if (this.models[i]) return this.models[i]; const B = new Batch(), H = [.18, .5, 1.1, 1.9, 2.9, 4.1, 5.4][i], tips = [], G = ['#7fae46', '#6f9a42', '#8fbb52', '#5d8a3a'];
@@ -969,13 +1020,13 @@ const Grove = {
     const mesh = B.build(treeMat); return this.models[i] = { geo: mesh.geometry, H, tips };
   },
   plant(id, s, x, z, mine){
-    let T = this.trees.get(id); const sig = [s.w, s.fl, s.n, x, z].join(); if (T && T.sig === sig) return;
+    let T = this.trees.get(id); const sig = [s.w, s.fl, s.n, GV.lamps(s), x, z].join(); if (T && T.sig === sig) return;
     if (T) this.drop(id); const i = GV.stageOf(s.w), M = this.model(i), g = new THREE.Group(), nx = GV.STAGES[i+1], k = 1 + (nx ? (s.w - GV.STAGES[i][0])/(nx[0] - GV.STAGES[i][0]) : 0)*.22;
     const m = new THREE.Mesh(M.geo, treeMat); m.castShadow = m.receiveShadow = true; g.add(m); g.scale.setScalar(k); g.rotation.y = 0; g.position.set(x, 0, z);
-    const nf = Math.min(s.fl, M.tips.length, 45); let f = null;
-    if (nf){ f = new THREE.InstancedMesh(this.fgeo ||= new THREE.IcosahedronGeometry(1, 0), this.fmat ||= new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, emissive: 0x5a2030, emissiveIntensity: .35 }), nf); const m4 = new THREE.Matrix4(), c = new THREE.Color(), q = i < 3 ? .055 : .085 + i*.008; for (let j = 0; j < nf; j++){ const t = M.tips[(j*7) % M.tips.length]; m4.makeScale(q, q, q).setPosition(...t); f.setMatrixAt(j, m4); f.setColorAt(j, c.set(['#ffb3c8', '#ffd1de', '#ff9dba'][j%3])); } g.add(f); }
+    const f = this.blossoms(M, i, Math.min(s.fl, 45)); if (f) g.add(f);
+    for (let j = 0, n = GV.lamps(s); j < n; j++){ const a = .9 + j*1.26, x1 = Math.sin(a)*.95, z1 = Math.cos(a)*.95, pole = new THREE.Mesh(this.pgeo ||= new THREE.CylinderGeometry(.02, .025, .8, 6), this.pmat ||= new THREE.MeshStandardMaterial({ color: 0x5b432c, roughness: .9 })), lamp = new THREE.Mesh(PAPER.geo, PAPER.mat); pole.position.set(x1, .4, z1); lamp.position.set(x1, .92, z1); lamp.scale.setScalar(.34); g.add(pole, lamp); }   // one lantern for every seven meditation stamps
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeTagTexture(s.n, mine), transparent: true, depthWrite: false, toneMapped: false })); tag.scale.set(1.7, .425, 1); tag.position.set(x, M.H*k + .42, z); tag.renderOrder = 9; scene.add(g, tag);
-    this.trees.set(id, { sig, g, f, tag, x, z, mine, pop: T ? .35 : 0 });
+    this.trees.set(id, { sig, g, f, tag, x, z, mine, n: s.n });
   },
   drop(id){ const T = this.trees.get(id); if (!T) return; scene.remove(T.g, T.tag); if (T.f) T.f.dispose(); T.tag.material.map.dispose(); T.tag.material.dispose(); this.trees.delete(id); },
   layout(){   // free ground on both sides of the path, starting next to the visitor's own tree; worked out the same way for everyone
@@ -989,19 +1040,54 @@ const Grove = {
       if (me_){ this.plant(me_, this.s, MYTREE.x, MYTREE.z, true); keep.add(me_); }
       const L = [...GV.GROVE].filter(([id, s]) => id !== me_ && s.w > 0).sort((a, b) => b[1].u - a[1].u).slice(0, N).sort((a, b) => a[1].p < b[1].p ? -1 : a[1].p > b[1].p ? 1 : a[0] < b[0] ? -1 : 1);
       for (const [id, s] of L){ let i = parseInt(id.slice(-5), 16) % Math.min(N, Math.max(8, L.length*2)); while (used.has(i)) i = (i+1) % N; used.add(i); this.plant(id, s, ...this.spots[i], false); keep.add(id); }
-      for (const id of [...this.trees.keys()]) if (!keep.has(id)) this.drop(id); }
+      for (const id of [...this.trees.keys()]) if (!keep.has(id)) this.drop(id); this.bigTree(); }
     this.wait -= dt;
-    for (const T of this.trees.values()){ const d = Math.hypot(camera.position.x - T.x, camera.position.z - T.z); T.tag.visible = state !== 'intro' && d < (T.mine ? 45 : 24); }
+    for (const T of this.trees.values()){ const d = Math.hypot(camera.position.x - T.x, camera.position.z - T.z); T.tag.visible = state !== 'intro' && d < (T.mine ? 45 : 24); } if (this.big && this.big.tag) this.big.tag.visible = state !== 'intro';
     for (let i = this.rain.length-1; i >= 0; i--){ const q = this.rain[i]; q.t += dt; q.m.position.y = q.y - q.t*q.t*4.5; if (q.m.position.y < .05){ scene.remove(q.m); this.rain.splice(i, 1); } }
   },
   rain: [],
-  sprinkle(){ const geo = this.dg ||= new THREE.SphereGeometry(.055, 6, 5), mat = this.dm ||= new THREE.MeshBasicMaterial({ color: 0x9fd8f5, transparent: true, opacity: .9 }); for (let i = 0; i < 46; i++){ const m = new THREE.Mesh(geo, mat), a = Math.random()*6.28, r = Math.random()*.9; m.position.set(MYTREE.x + Math.cos(a)*r, 9, MYTREE.z + Math.sin(a)*r); scene.add(m); this.rain.push({ m, y: 2.6 + Math.random()*1.4 + i*.09, t: 0 }); } },
+  sprinkle(p){ const geo = this.dg ||= new THREE.SphereGeometry(.055, 6, 5), mat = this.dm ||= new THREE.MeshBasicMaterial({ color: 0x9fd8f5, transparent: true, opacity: .9 }); for (let i = 0; i < 46; i++){ const m = new THREE.Mesh(geo, mat), a = Math.random()*6.28, r = Math.random()*.9; m.position.set(p.x + Math.cos(a)*r, 9, p.z + Math.sin(a)*r); scene.add(m); this.rain.push({ m, y: 2.6 + Math.random()*1.4 + i*.09, t: 0 }); } },
 };
 setInterval(() => { if (!document.hidden && Grove.s && state === 'play') Grove.fresh(); }, 60000);
+// ---------------- new-year wishes: paper lanterns drifting over the lake ----------------
+const PAPER = { geo: new THREE.LatheGeometry([[.001,-.5],[.3,-.5],[.42,-.25],[.47,.1],[.4,.42],[.16,.56],[.001,.56]].map(p => new THREE.Vector2(...p)), 14), mat: (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const c = cv.getContext('2d'), g = c.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, '#ffe08a'); g.addColorStop(.35, '#ff9d3f'); g.addColorStop(1, '#c4492a'); c.fillStyle = g; c.fillRect(0, 0, 64, 128); c.fillStyle = 'rgba(110,35,15,.35)'; for (let i = 0; i < 64; i += 16) c.fillRect(i, 0, 2, 128); c.fillRect(0, 118, 64, 10); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); })() };
+const Wishes = {
+  L: new Map(), at: null, dirty: false, wait: 2,
+  spot(id){ const h = parseInt(id, 16), a = ((h & 1023)/1024)*Math.PI*2, q = ((h >>> 10) & 255)/255, y = ((h >>> 18) & 255)/255; return { x: Math.cos(a)*(20 + q*15), z: Math.sin(a)*(20 + q*15), y: 6.5 + y*8.5, ph: a*7 }; },
+  message(topic, buf){ if (!buf || !buf.length || buf.length > 120) return; const id = topic.split('/').pop(); let m; try { m = JSON.parse(new TextDecoder().decode(buf)); } catch(e){ return; }
+    if (!GV.validWish(m, todayKey()) || cleanName(m.n) !== m.n || nickHash(m.n) !== id) return; const o = GV.WISH.get(id); if (o ? o.k === m.k || o.d > m.d : GV.WISH.size >= 300) return; GV.WISH.set(id, { n: m.n, k: m.k, d: m.d }); this.dirty = true; },
+  send(k){ const id = nickHash(myName), m = { n: myName, k, d: todayKey() }; GV.WISH.set(id, m); for (const c of NET.clients) if (c.connected) c.publish(`${NET.root}/wish/${id}`, JSON.stringify(m), { retain: true, qos: 0 });
+    this.drop(id); this.add(id, m, { x: player.x, y: player.y + 2, z: player.z }); panel.close(); toast('소원등이 호수 위로 떠올라요 🏮'); if (me) setTimeout(() => me && me.playEmote('thanks'), 500); },
+  add(id, m, from){
+    const mine = id === nickHash(myName || ''), g = new THREE.Group(), body = new THREE.Mesh(PAPER.geo, PAPER.mat), glow = new THREE.Sprite(this.gm ||= new THREE.SpriteMaterial({ map: GLOW, color: 0xffb060, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); body.scale.setScalar(1.25); glow.scale.set(3.4, 3.4, 1); g.add(body, glow);
+    const cv = document.createElement('canvas'); cv.width = 640; cv.height = 176; const c = cv.getContext('2d'); roundRect(c, 12, 12, 616, 152, 34); c.fillStyle = mine ? 'rgba(255,240,200,.95)' : 'rgba(255,249,236,.88)'; c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#5d3f0c'; c.font = '700 46px "Gowun Batang",serif'; c.fillText(GV.WISHES[m.k], 320, 66); c.font = '34px "Gowun Dodum",sans-serif'; c.fillStyle = '#8a6a30'; c.fillText(m.n, 320, 124);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false })); tag.scale.set(3.5, .96, 1); tag.position.y = -1.3; tag.renderOrder = 8; g.add(tag); scene.add(g);
+    this.L.set(id, { g, tag, mine, k: m.k, from, t: 0, ...this.spot(id) }); },
+  drop(id){ const q = this.L.get(id); if (!q) return; scene.remove(q.g); q.tag.material.map.dispose(); q.tag.material.dispose(); this.L.delete(id); },
+  update(dt, t){
+    this.wait -= dt; if (this.dirty && this.wait <= 0){ this.dirty = false; this.wait = 1.5; const me_ = nickHash(myName || ''), keep = new Set([...GV.WISH].sort((a, b) => (b[0] === me_) - (a[0] === me_) || (a[1].d < b[1].d ? 1 : a[1].d > b[1].d ? -1 : a[0] < b[0] ? -1 : 1)).slice(0, 40).map(e => e[0])); for (const id of [...this.L.keys()]) if (!keep.has(id)) this.drop(id); for (const id of keep){ const m = GV.WISH.get(id), q = this.L.get(id); if (q && q.k === m.k) continue; this.drop(id); this.add(id, m, null); } }
+    for (const q of this.L.values()){ q.t += dt; let x = q.x + Math.sin(t*.11 + q.ph)*1.6, y = q.y + Math.sin(t*.5 + q.ph)*.35, z = q.z + Math.cos(t*.09 + q.ph)*1.6; if (q.from){ const k = Math.min(1, q.t/9), e = k*k*(3 - 2*k); x = q.from.x + (x - q.from.x)*e*e; z = q.from.z + (z - q.from.z)*e*e; y = q.from.y + (y - q.from.y)*e; if (k >= 1) q.from = null; } q.g.position.set(x, y, z); const d = camera.position.distanceTo(q.g.position); q.tag.visible = state !== 'intro' && (q.from || d < (q.mine ? 60 : 30)); } },
+  stand(){ for (const [x, z] of [[-3.4, 41.6], [-4.4, 42.2], [3.4, 41.4], [-5, 44.8]]) if (groundAt(x, z) === 0 && colliders.every(c => Math.hypot(x-c.x, z-c.z) > c.r + .7) && jokeSpots.every(j => Math.hypot(x-j.x, z-j.z) > 1.5)){ this.at = { x, z }; break; } if (!this.at) return; const { x, z } = this.at, B = new Batch();
+    B.add(new THREE.CylinderGeometry(.05, .07, 1.5, 8), [x, .75, z], null, 1, '#5b432c'); B.add(new THREE.BoxGeometry(.9, .07, .5), [x, 1.5, z], null, 1, '#7a2f28'); const m = B.build(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 })); scene.add(m); for (const [dx, k] of [[-.24, .36], [.2, .44]]){ const p = new THREE.Mesh(PAPER.geo, PAPER.mat); p.scale.setScalar(k); p.position.set(x + dx, 1.53 + k*.5, z); scene.add(p); }
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeTagTexture('새해 소원등', true), transparent: true, depthWrite: false, toneMapped: false })); tag.scale.set(1.9, .475, 1); tag.position.set(x, 2.45, z); tag.renderOrder = 9; scene.add(tag); },
+};
+// ---------------- blossom rain, when the shared tree reaches a new height ----------------
+const petals = (() => { const N = 220, im = new THREE.InstancedMesh(new THREE.CircleGeometry(.07, 5), new THREE.MeshBasicMaterial({ color: 0xffb7cb, side: THREE.DoubleSide }), N), P = Array.from({ length: N }, () => ({ x: Math.random()*44 - 22, z: Math.random()*44 - 22, y: Math.random()*16, v: .9 + Math.random()*.8, a: Math.random()*6.28 })), o = new THREE.Object3D(); im.frustumCulled = false; im.visible = false; scene.add(im); let left = 0;
+  return { start(){ left = 30; im.visible = true; }, update(dt, t){ if (left <= 0) return; left -= dt; if (left <= 0){ im.visible = false; return; } P.forEach((p, i) => { p.y -= p.v*dt; if (p.y < 0) p.y += 16; o.position.set(player.x + p.x + Math.sin(t*.8 + p.a)*.8, p.y, player.z + p.z + Math.cos(t*.6 + p.a)*.8); o.rotation.set(t*1.3 + p.a, p.a, t + p.a); o.scale.setScalar(Math.min(1, left/3)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.instanceMatrix.needsUpdate = true; } }; })();
+// ---------------- right after entering: one question, two buttons ----------------
+let quickDone = null;
+function closeQuick(){ $('#quick').classList.remove('show'); const f = quickDone; quickDone = null; if (f) f(); }
+function askGuess(done){
+  const sp = MARKET.sp, s = Grove.s, b = sp[sp.length-1][0]; if (!s || state !== 'play' || !GV.isOpen(sp) || (s.g && s.g.b === b) || store.get('mk_ask') === b + todayKey()) return false;
+  const q = $('#quick'); q.querySelector('h3').textContent = `${GV.koDate(GV.target(sp))} 미국장, S&P 500은 오를까요?`; q.querySelector('p').textContent = '맞히면 내 나무에 꽃이 피어요. 재미로 하는 맞히기예요.'; q.querySelector('.qp').style.display = ''; q.classList.add('show'); quickDone = done; return true;
+}
+$('#quick .qx').addEventListener('click', () => { const sp = MARKET.sp; store.set('mk_ask', sp[sp.length-1][0] + todayKey()); closeQuick(); });
+$('#quick .qp').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !Grove.s) return; const d = +b.dataset.d; Grove.pick(d); const k = GV.crowd(MARKET.sp), q = $('#quick');
+  q.querySelector('h3').textContent = d > 0 ? '▲ 오른다를 골랐어요' : '▼ 내린다를 골랐어요'; q.querySelector('p').textContent = (k.n > 1 ? `지금까지 오른다 ${k.up}명, 내린다 ${k.dn}명이에요. ` : '이번 장의 첫 번째 선택이에요. ') + '결과는 다음에 들르면 바로 알려 드릴게요.'; q.querySelector('.qp').style.display = 'none'; setTimeout(closeQuick, 5200); });
 const ray = new THREE.Raycaster();
 function tapPlace(x, y){
   if (!me || state !== 'play') return; ray.setFromCamera(new THREE.Vector2(x/innerWidth*2 - 1, 1 - y/innerHeight*2), camera);
-  for (const P of PLACES) if (P.g && ray.intersectObject(P.g, true).length && Math.hypot(player.x-P.x, player.z-P.z) < 24){ openPlace(P.k); return; }
+  for (const P of PLACES) if (P.g && ray.intersectObject(P.g, true).length && Math.hypot(player.x-P.x, player.z-P.z) < 24){ openPlace(P.open || P.k); return; }
   const T = Grove.s && Grove.trees.get(nickHash(myName)); if (T && ray.intersectObject(T.g, true).length && Math.hypot(player.x-T.x, player.z-T.z) < 24) openPlace('grove');
 }
 
@@ -1080,7 +1166,7 @@ const chartRoot = new THREE.Group(); chartRoot.position.set(0, 0, -16); scene.ad
 // ---------------- daily praise moments ----------------
 const todayKey = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);   // Korean date
 // day notes (coins counted, praises shown) are only needed on their own day: clear older ones from the visitor's device
-try { for (const k of Object.keys(localStorage)){ const m = /^mk_(?:w|praise)_(\d{4}-\d\d-\d\d)/.exec(k); if (m && m[1] < todayKey()) localStorage.removeItem(k); } } catch(e){}
+try { for (const k of Object.keys(localStorage)){ const m = /^mk_(?:w|praise)_(\d{4}-\d\d-\d\d)/.exec(k); if ((m && m[1] < todayKey()) || k.startsWith('mk_lock_')) localStorage.removeItem(k); } } catch(e){}
 function praiseSeen(){ try { return JSON.parse(store.get('mk_praise_' + todayKey()) || '[]'); } catch(e){ return []; } }
 const praiseQueue = []; let praiseBusy = false;
 function praise(id, title, sub, opts = {}){
@@ -1342,6 +1428,8 @@ function subscribeWisdom(){
   if (!myName) return;
   const t = wTopic();
   for (const c of NET.clients){ if (!c.connected || c.__wTopic === t) continue; if (c.__wTopic) c.unsubscribe(c.__wTopic); c.subscribe(t, { qos: 0 }); c.__wTopic = t; }
+  const gt = `${NET.root}/gift/${nickHash(myName)}/+`;
+  for (const c of NET.clients){ if (!c.connected || c.__gTopic === gt) continue; if (c.__gTopic) c.unsubscribe(c.__gTopic); c.subscribe(gt, { qos: 0 }); c.__gTopic = gt; }
   const et = eggTopic();
   for (const c of NET.clients){ if (!c.connected || c.__eTopic === et) continue; if (c.__eTopic) c.unsubscribe(c.__eTopic); c.subscribe(et, { qos: 0 }); c.__eTopic = et; }
 }
@@ -1811,7 +1899,7 @@ function groundAt(x, z){
 
 // the lake freezes and thaws with the look: skates on the ice, flippers in the water
 const lakeTold = {};
-onLook(x => { frozen = x; lakeOpen = true; for (const ch of charts) ch.baseY = x ? 6.5 : 5.6; });
+onLook(x => { if (!lakeOpen){ colliders.push({ ...BIGTREE, r: .55 }); Wishes.stand(); } frozen = x; lakeOpen = true; for (const ch of charts) ch.baseY = x ? 6.5 : 5.6; });
 
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
 // Keys are known by where they sit on the keyboard (e.code), not by the letter: with a Korean keyboard the same key can go down as ㅈ and come up as ㅉ or w,
@@ -1831,7 +1919,7 @@ addEventListener('keydown', e => {
   const n = /^(?:Digit|Numpad)([1-8])$/.exec(k); if (n && !e.repeat) doEmote(EMOTES[+n[1]-1].k);
   if (k === 'Space' && !e.repeat) jumpQueued = true;
   if (k === 'KeyM' && !e.repeat) toggleZen();
-  if ((k === 'KeyF' || k === 'Enter' || k === 'NumpadEnter') && nearPlace && !e.repeat){ e.preventDefault(); openPlace(nearPlace.k); }
+  if ((k === 'KeyF' || k === 'Enter' || k === 'NumpadEnter') && nearPlace && !e.repeat){ e.preventDefault(); enterNear(); }
   if (k === 'KeyQ') camYaw += .25;
   if (k === 'KeyE') camYaw -= .25;
 });
@@ -1862,7 +1950,7 @@ for (const t of ['pointerdown', 'pointermove', 'wheel']) addEventListener(t, shi
 }
 
 // on-screen buttons never keep keyboard focus (so Space stays a jump)
-document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.hud button, #zenFloat, #jumpFloat, #enterPlace')) e.preventDefault(); }, true);
+document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.hud button, #zenFloat, #jumpFloat, #enterPlace, #quick')) e.preventDefault(); }, true);
 $('#jumpFloat').addEventListener('click', () => { if (state === 'play') jumpQueued = true; });
 // emote bar
 {
@@ -1963,81 +2051,22 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 
 // ---------------- entry ----------------
 const BAD_CH = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]', 'g');
-// An optional 4-digit PIN keeps a nickname for one person. There is no server of ours: a slow salted hash (never the PIN) is left on the
-// public relays, so this stops mix-ups and casual use of someone's name, not a determined attacker.
-const LOCK = {
-  fails: 0, until: 0,
-  topic: n => `${NET.root}/lock/${nickHash(n)}`, key: n => 'mk_lock_' + nickHash(n),
-  valid: m => !!m && /^[0-9a-f]{16}$/.test(m.s) && /^[0-9a-f]{64}$/.test(m.h) && Number.isFinite(m.t),
-  saved(n){ try { const m = JSON.parse(store.get(this.key(n)) || 'null'); return this.valid(m) ? m : null; } catch(e){ return null; } },
-  async hash(pin, n, salt){
-    const E = new TextEncoder(), k = await crypto.subtle.importKey('raw', E.encode(pin), 'PBKDF2', false, ['deriveBits']);
-    const b = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: E.encode(salt + n), iterations: 200000 }, k, 256);
-    return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
-  },
-  put(n, m){ store.set(this.key(n), JSON.stringify(m)); for (const c of NET.clients) if (c.connected) c.publish(this.topic(n), JSON.stringify(m), { retain: true, qos: 1 }); },
-  // what the relays hold for this name: { live, m }
-  look(n){
-    const cs = NET.clients.filter(c => c.connected), t = this.topic(n), got = []; if (!cs.length) return Promise.resolve({ live: false, m: null });
-    return new Promise(res => {
-      let left = cs.length, over = false;
-      const on = (tp, buf) => { if (tp !== t || !buf || !buf.length || buf.length > 300) return; try { const m = JSON.parse(new TextDecoder().decode(buf)); if (this.valid(m)) got.push(m); } catch(e){} };
-      const end = () => { if (over) return; over = true; for (const c of cs){ c.off('message', on); try { c.unsubscribe(t); } catch(e){} }
-        const mine = this.saved(n); got.sort((a, b) => a.t - b.t); res({ live: true, m: (mine && got.find(x => x.h === mine.h)) || got[0] || null }); };
-      for (const c of cs){ c.on('message', on); c.subscribe(t, { qos: 0 }, () => { if (!--left) setTimeout(end, 700); }); }
-      setTimeout(end, 3500);
-    });
-  },
-  // may this visitor use the name? { ok, bad } or { ok, note }
-  async claim(n, pin){
-    if (Date.now() < this.until) return { ok: false, bad: `잠시 쉬었다가 ${Math.ceil((this.until - Date.now())/1000)}초 뒤에 다시 입력해 주세요.` };
-    const mine = this.saved(n), { live, m } = await this.look(n);
-    const make = async () => { const s = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join(''); this.put(n, { s, h: await this.hash(pin, n, s), t: Date.now() }); };
-    if (!live) return { ok: true, note: pin && !mine ? '연결이 불안정해서 비밀번호는 저장하지 못했어요' : '' };
-    if (m && !(mine && mine.h === m.h)){
-      if (!pin) return { ok: false, bad: '비밀번호가 걸린 닉네임이에요. 숫자 4자리를 넣거나 다른 닉네임으로 들어와 주세요.' };
-      if (await this.hash(pin, n, m.s) !== m.h){ if (++this.fails >= 5){ this.fails = 0; this.until = Date.now() + 60000; } return { ok: false, bad: '비밀번호가 맞지 않아요. 다시 확인해 주세요.' }; }
-      this.fails = 0; this.put(n, m); return { ok: true, note: '' };
-    }
-    const base = m || mine;
-    if (base){   // this device already owns the name: refresh the relays, and let a new PIN replace the old one
-      if (pin && await this.hash(pin, n, base.s) !== base.h){ await make(); return { ok: true, note: '비밀번호를 새 번호로 바꿨어요' }; }
-      this.put(n, base); return { ok: true, note: '' };
-    }
-    if (pin){ await make(); return { ok: true, note: '이제 이 닉네임은 비밀번호로 지켜져요' }; }
-    return { ok: true, note: '' };
-  }
-};
-const PIN_NOTE = $('#pinNote').textContent;
-function pinSay(msg){ const p = $('#pinNote'); p.textContent = msg || (LOCK.saved(cleanName($('#nick').value)) ? '이 기기에 비밀번호가 기억돼 있어요. 비워 두고 들어가면 되고, 새 숫자를 넣으면 비밀번호가 바뀌어요.' : PIN_NOTE); p.classList.toggle('bad', !!msg); }
-$('#pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); pinSay(''); });
-$('#nick').addEventListener('input', () => pinSay(''));
 const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 {
   const sw = $('#swatches');
   CAPE_CSS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.title = '망토 색'; b.classList.toggle('on', i === myColor); b.addEventListener('click', () => { myColor = i; sw.querySelectorAll('button').forEach((x,j) => x.classList.toggle('on', j === i)); }); sw.appendChild(b); });
   $('#nick').value = myName;
-  pinSay(''); let entering = false;
+  let entering = false;
   $('#entryForm').addEventListener('submit', async e => {
     e.preventDefault();
     const n = cleanName($('#nick').value);
     if (!n){ $('#nick').focus(); $('#nick').placeholder = '닉네임을 입력해 주세요'; return; }
-    const pin = $('#pin').value; if (pin && !/^\d{4}$/.test(pin)){ pinSay('비밀번호는 숫자 4자리로 넣어 주세요. 비워 두어도 돼요.'); $('#pin').focus(); return; }
-    if (entering) return; entering = true;
+    if (entering) return;
     if (Music.on) Music.start();
-    let note = '';
-    if (n !== myName || pin || !NET.entered){
-      const label = $('#go').textContent; $('#go').disabled = true; $('#go').textContent = '닉네임을 확인하는 중…';
-      let r; try { await netSettled(); r = await LOCK.claim(n, pin); } catch(err){ r = { ok: true, note: pin ? '비밀번호는 저장하지 못했어요' : '' }; }
-      $('#go').disabled = false; $('#go').textContent = label;
-      if (!r.ok){ entering = false; pinSay(r.bad); $('#pin').value = ''; $('#pin').focus(); return; }
-      note = r.note;
-    }
-    entering = false; $('#pin').value = '';
     myName = n; store.set('mk_name', n); store.set('mk_color', String(myColor));
     if (!NET.entered){
       $('#go').disabled = true; $('#go').textContent = '호숫가 자리를 확인하는 중…';
-      await netSettled();
+      entering = true; await netSettled(); entering = false;
       $('#go').disabled = false; $('#go').textContent = '호숫가로 들어가기';
       updateCount();
       if (NET.full){ $('#fullMsg').style.display = 'block'; return; }
@@ -2049,15 +2078,15 @@ const cleanName = s => String(s ?? '').replace(BAD_CH, '').replace(/\s+/g, ' ').
     const firstEnter = state === 'intro';
     updateWisdom(false); subscribeWisdom(); me.setGold(store.get(goldKey()) === '1');
     state = 'play'; lastSent = ''; sendPresence(true); updateCount();
-    if (note) setTimeout(() => toast('🔒 ' + note), 600);
     const newName = Grove.name !== myName; Grove.name = myName; if (newName) setTimeout(() => Grove.enter(), firstEnter ? 1500 : 0);
-    if (firstEnter) setTimeout(() => { if (frozen) showNote('⛸ 겨울 호수 안내', '겨울에는 호수에서 스케이트를 탈 수 있어요', true); else showNote('🤿 호수 안내', '호수에 들어가면 오리발을 신고 수영할 수 있어요', true); }, 900);
+    const lakeNote = () => { if (frozen) showNote('⛸ 겨울 호수 안내', '겨울에는 호수에서 스케이트를 탈 수 있어요', true); else showNote('🤿 호수 안내', '호수에 들어가면 오리발을 신고 수영할 수 있어요', true); };
+    if (firstEnter) setTimeout(() => { if (!askGuess(() => setTimeout(lakeNote, 400))) lakeNote(); }, 2600);
     if (firstEnter) setTimeout(() => {
-      praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 내일의 지수를 맞히고 내 나무에 물도 주세요');
+      praise('welcome', `어서 오세요, ${myName}님`, '맑은 물가에서 잠시 쉬어 가세요 · 내 나무와 이웃 나무에 물도 주세요');
       praise('egghint', '호수에서 오래 머물 경우 이스터에그를 발견하게 될지도 모릅니다', '서두르지 않는 마음에게만 보이는 선물이에요', { repeat: true });
     }, 1800);
   });
-  $('#btnName').addEventListener('click', () => { state = 'menu'; keys.clear(); $('#entry').classList.remove('hide'); $('#go').textContent = '바꾸기'; $('#pin').value = ''; pinSay(''); setTimeout(() => $('#nick').focus(), 50); });
+  $('#btnName').addEventListener('click', () => { state = 'menu'; keys.clear(); $('#entry').classList.remove('hide'); $('#go').textContent = '바꾸기'; $('#quick').classList.remove('show'); setTimeout(() => $('#nick').focus(), 50); });
 }
 
 // ---------------- people by the lake: link-based realtime (MQTT relay) + Claude room fallback ----------------
@@ -2122,7 +2151,7 @@ function updateCount(){
   $('#onlineTxt').textContent = !live ? '혼자 산책 중' : n <= 1 ? '지금은 혼자 호숫가에 있어요' : `지금 호숫가에 ${n}명 · 최대 ${CAP}명`;
   const others_n = remote.size;
   NET.full = !NET.entered && others_n >= CAP;
-  $('#capNote').textContent = NET.full ? '' : (live ? `지금 호숫가에 ${others_n}명이 있어요 · 최대 ${CAP}명` : '');
+  $('#capNote').textContent = NET.full ? '' : (live && others_n ? `지금 호숫가에 ${others_n}명이 있어요 · 최대 ${CAP}명` : '');
   $('#fullMsg').style.display = NET.full ? 'block' : 'none';
   $('#go').disabled = NET.full;
 }
@@ -2147,6 +2176,9 @@ setInterval(() => {
 function onMqttMessage(topic, buf){
   if (topic.startsWith(`${NET.root}/coin/`)){ onCoinMessage(topic, buf); return; }
   if (topic.startsWith(`${NET.root}/wisdom/`)){ onWisdomMessage(topic, buf); return; }
+  if (topic.startsWith(`${NET.root}/lock/`)){ if (buf && buf.length) for (const c of NET.clients) if (c.connected) c.publish(topic, '', { retain: true, qos: 0 }); return; }   // nickname PINs are gone: wipe what is left of them
+  if (topic.startsWith(`${NET.root}/gift/`)){ Grove.gift(topic, buf); return; }
+  if (topic.startsWith(`${NET.root}/wish/`)){ Wishes.message(topic, buf); return; }
   if (topic.startsWith(`${NET.root}/grove/`)){ Grove.message(topic, buf); return; }
   if (topic.startsWith(`${NET.root}/egg/`)){ onEggMessage(topic, buf); return; }
   const id = topic.split('/').pop();
@@ -2178,7 +2210,7 @@ async function startMqtt(){
       ever = true; if (!NET.connectedAt) NET.connectedAt = performance.now();
       c.subscribe(`${NET.root}/p/+`, { qos: 0 });
       c.subscribe(`${NET.root}/coin/+`, { qos: 0 });
-      c.subscribe(`${NET.root}/grove/+`, { qos: 0 });
+      for (const t of ['grove', 'wish', 'lock']) c.subscribe(`${NET.root}/${t}/+`, { qos: 0 });
       c.__wTopic = null; c.__eTopic = null; if (NET.entered) subscribeWisdom();
       if (!c.__viewSent){ c.__viewSent = true; c.publish(`${NET.root}/v/${NET.id}`, '1', { qos: 0 }); }   // one anonymous 'page opened' ping for visitor stats
       if (NET.entered){ lastSent = ''; sendPresence(true); }
@@ -2276,7 +2308,7 @@ const Music = {
 };
 $('#btnSound').textContent = Music.on ? '🔊' : '🔇';
 $('#btnSound').addEventListener('click', () => Music.toggle());
-$('#enterPlace').addEventListener('click', () => { if (nearPlace) openPlace(nearPlace.k); });
+$('#enterPlace').addEventListener('click', () => { if (nearPlace) enterNear(); });
 $('#places').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openPlace(b.dataset.k); });
 
 // ---------------- choosing the look ----------------
@@ -2457,7 +2489,7 @@ function frame(){
   { const want = Math.atan2(camera.position.x - chartRoot.position.x, camera.position.z - chartRoot.position.z);
     chartRoot.rotation.y = lerpAngle(chartRoot.rotation.y, want, 1 - Math.exp(-dt * .6)); }
   for (const ch of charts){ ch.g.position.y = ch.baseY + Math.sin(t*.55 + ch.ph)*.1; ch.g.rotation.z = Math.sin(t*.4 + ch.ph)*.006; }
-  flies(t); splash.update(dt); Grove.update(dt);
+  flies(t); splash.update(dt); Grove.update(dt); Wishes.update(dt, t); petals.update(dt, t);
   // breathing guide: 4s in, 6s out
   if (me && me.sit){
     zenT = (performance.now() - zenStart) / 1000; const c = zenT % 10, inhale = c < 4, a = inhale ? c/4 : 1 - (c-4)/6;
@@ -2465,6 +2497,7 @@ function frame(){
     $('#ring').style.transform = `scale(${.55 + e*.75})`;
     $('#breathTxt').textContent = inhale ? '들이쉬고…' : '천천히 내쉬고…';
     if (zenT > 30) praise('zen30', '마음이 한결 고요해졌어요.', '세 번의 깊은 호흡을 마쳤어요.');
+    if (zenT > 60) Grove.stamp();
     if (zenT > 300) praise('zen300', '흔들리지 않는 마음에 한 걸음 가까워졌어요.', '5분 동안 호흡에 머물렀어요.');
     if (zenT > zenNext){ zenNext += 30; zenQ = (zenQ + 1) % QUOTES.length; showQuote(zenQ); }   // every 3 breaths (10 s each)
   }

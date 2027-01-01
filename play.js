@@ -1,6 +1,6 @@
 // The lakeside arcade (minesweeper, solitaire), the headline board, the 52-week-high leaderboard and the guessing board.
 import { loadMap, mapView, lightView, MARKET_CSS } from './market.js?v=1';
-import { groveView, GROVE_CSS } from './grove.js?v=1';
+import { treeView, guessView, wishView, GROVE_CSS } from './grove.js?v=2';
 const CSS = `
 #panel{position:fixed;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:rgba(52,46,18,.42);padding:12px}
 #panel.show{display:flex}
@@ -392,17 +392,18 @@ export function createPanel({ store, onOpen, onClose, grove }){
   const root = el('div'); root.id = 'panel'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
   const box = el('div', 'box'), top = el('div', 'top'), h = el('h2'), tabs = el('div', 'tabs'), x = btn('x', '✕', close); x.setAttribute('aria-label', '닫기');
   let body = el('div', 'body'), stop = null, kind = null; top.append(h, tabs, x); box.append(top, body); root.append(box); document.body.append(root);
-  const T = { arcade: '호숫가 오락실', news: '오늘의 헤드라인', map: '오늘의 시장', light: '오늘의 시장', highs: '오늘의 시장', grove: '내일의 지수' };
+  const T = { arcade: '호숫가 오락실', news: '오늘의 헤드라인', map: '오늘의 시장', light: '오늘의 시장', highs: '오늘의 시장', grove: '나의 나무', guess: '내일의 지수', wish: '새해 소원등' };
   function swap(fn){ if (stop) stop(); stop = null; const b = el('div', 'body'); body.replaceWith(b); body = b; stop = fn(b) || null; }
   function game(g){ store.set('mk_game', g); [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.g === g)); swap(b => g === 'sol' ? solitaire(b, store) : minesweeper(b, store)); }
   async function open(k){
     if (!root.classList.contains('show')){ if (onOpen() === false) return; root.classList.add('show'); }
     if (k === 'market') k = store.get('mk_market') || 'map';
-    kind = k; const mk = k === 'map' || k === 'light' || k === 'highs'; top.classList.toggle('three', mk); h.textContent = T[k]; root.setAttribute('aria-label', T[k]); tabs.replaceChildren();
+    kind = k; const mk = k === 'map' || k === 'light' || k === 'highs'; const gv = k === 'grove' || k === 'guess' || k === 'wish'; top.classList.toggle('three', mk || gv); h.textContent = T[k]; root.setAttribute('aria-label', T[k]); tabs.replaceChildren();
     if (mk){ store.set('mk_market', k); for (const [g, t] of [['map', '시장 지도'], ['light', '하이라이트'], ['highs', '52주 신고가']]) tabs.append(btn('pt' + (g === k ? ' on' : ''), t, () => open(g))); }
+    if (gv) for (const [g, t] of [['grove', '나의 나무'], ['guess', '지수 맞히기'], ['wish', '소원등']]) tabs.append(btn('pt' + (g === k ? ' on' : ''), t, () => open(g)));
     if (k === 'map' || k === 'light'){ swap(b => { b.append(el('div', 'msg', '불러오는 중…')); }); await loadMap(); if (kind !== k) return; swap(k === 'map' ? mapView : lightView); }
     else if (k === 'arcade'){ for (const [g, t] of [['mine', '지뢰찾기'], ['sol', '카드놀이']]){ const b = btn('pt', t, () => game(g)); b.dataset.g = g; tabs.append(b); } game(store.get('mk_game') || 'mine'); }
-    else if (k === 'grove'){ await grove.ready(); if (kind !== k) return; swap(b => groveView(b, grove)); }
+    else if (gv){ await grove.ready(); if (kind !== k) return; swap(b => (k === 'grove' ? treeView : k === 'guess' ? guessView : wishView)(b, grove)); }
     else {
       const view = k === 'news' ? newsView : highsView;
       if (Date.now() - FEED.loadedAt > 600000){ if (!FEED.loadedAt) swap(b => { b.append(el('div', 'msg', '불러오는 중…')); }); else swap(view); await loadFeed(); if (kind !== k) return; }

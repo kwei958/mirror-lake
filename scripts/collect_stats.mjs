@@ -1,5 +1,5 @@
 // Listens to the lake's public relay for one 4-hour window and writes anonymous visitor stats.
-// Only counts and durations are saved (no nicknames, no positions).
+// Only counts and durations are saved (no nicknames, no positions). Trees, guesses, stamps and wishes are counted, never listed.
 import mqtt from 'mqtt';
 import fs from 'node:fs';
 
@@ -15,15 +15,18 @@ const views = new Set();
 const sessions = new Map();   // id -> { first, last, jt, ended, bench, zen }
 const names = new Set();      // only used to count distinct nicknames, never written out
 let peak = 0, peakAt = null, connectedMs = 0, lastTick = Date.now();
+const trees = new Map(), wishes = new Set();   // public game states, only counted below
 const clients = [];
 
 for (const url of BROKERS){
   const c = mqtt.connect(url, { clientId: 'mk_stats_' + Math.random().toString(16).slice(2, 12), keepalive: 30, reconnectPeriod: 5000, clean: true });
   clients.push(c);
-  c.on('connect', () => c.subscribe([`${ROOT}/p/+`, `${ROOT}/v/+`]));
+  c.on('connect', () => c.subscribe([`${ROOT}/p/+`, `${ROOT}/v/+`, `${ROOT}/grove/+`, `${ROOT}/wish/+`]));
   c.on('error', () => {});
   c.on('message', (topic, buf) => {
     const parts = topic.split('/'), id = parts.pop(), kind = parts.pop(), now = Date.now();
+    if (kind === 'wish' && /^[0-9a-f]{8}$/.test(id)){ buf.length ? wishes.add(id) : wishes.delete(id); return; }
+    if (kind === 'grove' && /^[0-9a-f]{8}$/.test(id) && buf.length <= 400){ try { const m = JSON.parse(buf.toString()), o = trees.get(id); if (m && Number.isInteger(m.w) && (!o || m.u >= o.u)) trees.set(id, m); } catch {} return; }
     if (!/^[0-9a-f]{16}$/.test(id)) return;
     if (kind === 'v'){ views.add(id); return; }
     if (kind !== 'p') return;
@@ -70,6 +73,7 @@ setTimeout(() => {
   stays.sort((a, b) => a - b);
   const avg = stays.length ? stays.reduce((a, b) => a + b, 0) / stays.length : 0;
   const med = stays.length ? stays[Math.floor(stays.length / 2)] : 0;
+  const day = new Date(end + 9 * 3600e3).toISOString().slice(0, 10), T = [...trees.values()], base = T.map(m => m.g?.b || '').sort().at(-1) || null, n = f => T.filter(f).length;
   const out = {
     window_start: new Date(now0).toISOString(), window_end: new Date(end).toISOString(),
     relay_connected_pct: Math.round(connectedMs / Math.max(1, end - now0) * 100),
@@ -79,6 +83,7 @@ setTimeout(() => {
     total_stay_hours: +(stays.reduce((a, b) => a + b, 0) / 60).toFixed(2),
     longest_stay_min: +(stays.at(-1) || 0).toFixed(1),
     sat_on_bench: bench, meditated: zen, gold_cape: gold,
+    trees: n(m => m.w > 0), watered_today: n(m => m.ld === day), gave_water_today: n(m => m.hd === day), stamped_today: n(m => m.md === day), guesses_base: base, guesses: base ? n(m => m.g?.b === base) : 0, wishes: wishes.size,
   };
   fs.mkdirSync('stats', { recursive: true });
   fs.writeFileSync('stats/latest.json', JSON.stringify(out, null, 1) + '\n');
