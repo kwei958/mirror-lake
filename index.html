@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>명경지수 호숫가 · 위즈덤투스</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<meta name="referrer" content="no-referrer">
+<!-- the browser itself refuses any other destination: only this site, our own data on GitHub, and the two message relays -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; worker-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link href="lib/fonts/fonts.css" rel="stylesheet">
 <style>
   :root{
     --ink:#2f4f2a; --ink2:#55704b; --paper:rgba(252,247,232,.86); --paper2:rgba(252,247,232,.94);
@@ -205,7 +206,7 @@
   }
 </style>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"./lib/three.module.min.js"}}
 </script>
 </head>
 <body>
@@ -221,7 +222,7 @@
 
 <div id="tools" class="hud fadeable">
   <div class="row">
-    <button class="iconbtn" id="btnTheme" title="배경 바꾸기">🎄 크리스마스</button>
+    <button class="iconbtn" id="btnTheme" title="배경 바꾸기">❄️ 겨울</button>
     <button class="iconbtn" id="btnName" title="닉네임 바꾸기">✎ 닉네임</button>
     <button class="iconbtn" id="btnSound" title="소리 켜기/끄기">🔊</button>
   </div>
@@ -265,21 +266,22 @@
     <label style="margin-top:14px">망토 색</label>
     <div id="swatches"></div>
     <label style="margin-top:14px">배경</label>
-    <div id="themePick"><button type="button" data-t="xmas">🎄 크리스마스</button><button type="button" data-t="orig">🍃 오리지널</button></div>
+    <div id="themePick"><button type="button" data-t="winter">❄️ 겨울</button><button type="button" data-t="orig">🍃 오리지널</button></div>
     <label>음악</label>
     <div id="musicPick"><button type="button" data-m="piano">🎹 잔잔한 피아노</button><button type="button" data-m="club">🎧 클럽 뮤직</button></div>
     <div id="fullMsg">호수가 만석입니다.<br>잠시 후 다시 방문해 주세요.</div>
     <button id="go" type="submit">호숫가로 들어가기</button>
     <div id="capNote"></div>
-    <p class="tip">호수에 들어가 보세요. 크리스마스 배경에서는 스케이트 ⛸, 오리지널에서는 오리발 수영 🤿<br>방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>피아노는 배경에 맞는 네 곡이, 클럽 뮤직은 10분짜리 프렌치 하우스가 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
-    <p class="credit">음악: 위즈덤투스 피아노곡과 캐롤 피아노 편곡, 클럽 하우스 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 베이스·기타 음색 tonejs-instruments (N. Brosowsky, CC BY 3.0)</p>
+    <p class="tip">호수에 들어가 보세요. 겨울 배경에서는 스케이트 ⛸, 오리지널에서는 오리발 수영 🤿<br>방향키(또는 WASD)로 걷고, 숫자키 1–8로 마음을 표현해요.<br>피아노는 네 곡이, 클럽 뮤직은 10분짜리 프렌치 하우스가 흘러요 · 오른쪽 위 🔊로 끌 수 있어요.</p>
+    <p class="tip">이 기기에는 닉네임, 설정, 게임 기록만 저장해요. 닉네임과 호수 안에서의 움직임, 나무와 지수 선택은 다른 방문객에게 보여요.</p>
+    <p class="credit">음악: 위즈덤투스 피아노곡, 클럽 하우스 · 피아노 음색 Salamander Grand Piano (Alexander Holm, CC BY 3.0) · 베이스·기타 음색 tonejs-instruments (N. Brosowsky, CC BY 3.0)</p>
   </form>
 </div>
 
 <script type="module">
 import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Reflector } from './lib/Reflector.js';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js';
 import { createPanel, loadFeed, FEED, headlines, ago } from './play.js?v=7';
 import { loadMap, drawMap, boardLine } from './market.js?v=1';
 import * as GV from './grove.js?v=1';
@@ -325,8 +327,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('#app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-// Two looks for the same lake: 'xmas' (snow, the default) and 'orig'. LOOKS holds what each part of the world changes.
-let theme = store.get('mk_theme') === 'orig' ? 'orig' : 'xmas';
+// Two looks for the same lake: 'winter' (snow, the default) and 'orig'. LOOKS holds what each part of the world changes.
+let theme = store.get('mk_theme') === 'orig' ? 'orig' : 'winter';
 const LOOKS = [], onLook = fn => LOOKS.push(fn), snowU = { value: 0 };
 // snow settles on whatever faces the sky
 function snowy(mat, frost = 0){
@@ -399,7 +401,7 @@ const BACK_R = 182, BACK_ARC = THREE.MathUtils.degToRad(132);
     m.position.y = h/2 - 9; m.renderOrder = -1;
     m.visible = made.want === file; made[file] = m; scene.add(m);
   }; img.src = file; };
-  onLook(x => { const f = made.want = x ? 'backdrop_xmas.jpg' : 'backdrop.jpg'; if (!(f in made)){ made[f] = null; make(f); } for (const k of ['backdrop.jpg','backdrop_xmas.jpg']) if (made[k]) made[k].visible = k === f; });
+  onLook(x => { const f = made.want = x ? 'backdrop_winter.jpg' : 'backdrop.jpg'; if (!(f in made)){ made[f] = null; make(f); } for (const k of ['backdrop.jpg','backdrop_winter.jpg']) if (made[k]) made[k].visible = k === f; });
 }
 
 // ---------------- helpers ----------------
@@ -447,7 +449,7 @@ const GLOW = glowTexture();
 const lakeR = th => 2*(20 + 1.5*Math.sin(3*th) + 1.0*Math.cos(5*th+1));   // twice the original lake
 const lakePts = (off=0, n=200) => { const p=[]; for (let i=0;i<n;i++){ const th=i/n*Math.PI*2, r=lakeR(th)+off; p.push(new THREE.Vector2(Math.cos(th)*r, -Math.sin(th)*r)); } return p; };
 const colliders = [];
-let frozen = false, lakeOpen = false;                                          // the Christmas lake is ice you can skate on
+let frozen = false, lakeOpen = false;                                          // the winter lake is ice you can skate on
 const ICE_Y = -.03, SWIM_Y = -.1, ISLE = { x: 0, z: -16, r: 5.45 };         // the stone island under the charts
 const onLake = (x, z) => lakeOpen && !onPier(x, z) && Math.hypot(x, z) < lakeR(Math.atan2(z, x));
 const iceAt = (x, z) => frozen && onLake(x, z), swimAt = (x, z) => !frozen && onLake(x, z);
@@ -1077,6 +1079,8 @@ const charts = [];
 const chartRoot = new THREE.Group(); chartRoot.position.set(0, 0, -16); scene.add(chartRoot);   // the pair slowly turns to face the viewer
 // ---------------- daily praise moments ----------------
 const todayKey = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);   // Korean date
+// day notes (coins counted, praises shown) are only needed on their own day: clear older ones from the visitor's device
+try { for (const k of Object.keys(localStorage)){ const m = /^mk_(?:w|praise)_(\d{4}-\d\d-\d\d)/.exec(k); if (m && m[1] < todayKey()) localStorage.removeItem(k); } } catch(e){}
 function praiseSeen(){ try { return JSON.parse(store.get('mk_praise_' + todayKey()) || '[]'); } catch(e){ return []; } }
 const praiseQueue = []; let praiseBusy = false;
 function praise(id, title, sub, opts = {}){
@@ -1468,8 +1472,8 @@ const leaves = (() => {
   };
 })();
 
-// ---------------- Christmas: falling snow, the big tree, presents, a snowman, lights along the pier ----------------
-const XMAS = (() => {
+// ---------------- winter: falling snow and a snowman ----------------
+{
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   const N = isTouch ? 1500 : 2600, pos = new Float32Array(N*3), sd = new Float32Array(N);
   for (let i=0;i<N;i++){ pos[i*3] = Math.random()*70; pos[i*3+1] = Math.random()*26; pos[i*3+2] = Math.random()*70; sd[i] = Math.random(); }
@@ -1484,17 +1488,7 @@ const XMAS = (() => {
         gl_PointSize = clamp((.055 + sd*.075) * h / max(d, .1), 1.5, 26.0); vA = smoothstep(.6, 3.0, d) * (1.0 - smoothstep(26.0, 36.0, d)) * .92; }`,
     fragmentShader:`varying float vA; void main(){ float r = length(gl_PointCoord - .5); float a = smoothstep(.5, .12, r) * vA; if (a < .02) discard; gl_FragColor = vec4(1.0, 1.0, 1.0, a); }` }));
   flakes.frustumCulled = false; flakes.renderOrder = 6; g.add(flakes);
-  const B = new Batch(), bulbs = [], TREE = { x: -15.6, z: 42.6 }, MAN = { x: 4.9, z: 43.4 };
-  B.add(new THREE.CylinderGeometry(.28,.38,1.1,8), [TREE.x,.5,TREE.z], null, 1, '#5b432c');
-  for (let i=0;i<6;i++){ const r = 2.7 - i*.42; B.add(new THREE.ConeGeometry(r, 1.75, 12), [TREE.x, 1.6 + i*.95, TREE.z], [0,i*.5,0], 1, i%2 ? '#2f6a3c' : '#275c34'); B.add(new THREE.ConeGeometry(r*.44+.05, .77, 12), [TREE.x, 2.12 + i*.95, TREE.z], [0,i*.5,0], 1, '#f3f7ff'); }
-  const COL = ['#ff5a4d','#ffd75e','#5fd07a','#6db7ff','#ff9ad0'];
-  for (let i=0;i<120;i++){ const k = i/120, y = 1.0 + k*6.0, a = k*34, r = 2.62*(1-k*.95) + .08; bulbs.push([TREE.x + Math.cos(a)*r, y, TREE.z + Math.sin(a)*r, i, .085]); }
-  for (let i=0;i<26;i++){ const k = (i+.5)/26, a = i*2.4, r = 2.75*(1-k*.93); B.add(new THREE.SphereGeometry(.17,10,8), [TREE.x + Math.cos(a)*r, 1.0 + k*5.6, TREE.z + Math.sin(a)*r], null, 1, ['#d8392f','#e8b93a','#f3f1ea'][i%3]); }
-  const st = new THREE.Shape(); for (let i=0;i<10;i++){ const a = i/10*Math.PI*2 + Math.PI/2, r = i%2 ? .22 : .52; st[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r, Math.sin(a)*r); }
-  const star = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth:.12, bevelEnabled:false }), new THREE.MeshBasicMaterial({ color:0xffdf70, toneMapped:false })); star.position.set(TREE.x, 7.75, TREE.z); g.add(star);
-  const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:.8 })); sg.position.copy(star.position); sg.scale.set(3.4,3.4,1); g.add(sg);
-  [[1.9,1.3,.8,'#c8342b','#f3d36b'],[2.7,.2,.6,'#2f7d4a','#f6efe0'],[-.2,2.7,.7,'#3e6fb0','#f6efe0'],[1.0,2.4,.5,'#f0e7d2','#c8342b'],[-1.6,2.3,.62,'#8a4fb0','#f3d36b']].forEach(([dx,dz,w,c,r]) => { const x = TREE.x+dx, z = TREE.z+dz;
-    B.add(new THREE.BoxGeometry(w,w*.8,w), [x,w*.4,z], [0,dx,0], 1, c); B.add(new THREE.BoxGeometry(w*1.02,w*.82,w*.18), [x,w*.4,z], [0,dx,0], 1, r); B.add(new THREE.BoxGeometry(w*.18,w*.82,w*1.02), [x,w*.4,z], [0,dx,0], 1, r); for (const q of [-1,1]) B.add(new THREE.SphereGeometry(w*.15,8,6), [x+q*w*.13,w*.86,z], null, [1.2,.7,.7], r); });
+  const B = new Batch(), MAN = { x: 4.9, z: 43.4 };
   { const { x, z } = MAN;   // a tooth-white snowman with a green scarf, facing the entrance
     [[.62,.52],[.46,1.36],[.33,1.98]].forEach(([r,y]) => B.add(new THREE.SphereGeometry(r,18,14), [x,y,z], null, 1, '#f7faff'));
     const at = (dx,y,dz) => [x + dx, y, z + dz];
@@ -1504,19 +1498,10 @@ const XMAS = (() => {
     B.add(new THREE.TorusGeometry(.34,.075,8,24), [x,1.74,z], [Math.PI/2,0,0], 1, '#3f7d3a'); B.add(new THREE.BoxGeometry(.14,.5,.06), at(.2,1.5,.42), [.1,0,.1], 1, '#3f7d3a');
     B.add(new THREE.CylinderGeometry(.4,.4,.05,20), [x,2.24,z], null, 1, '#2c2f3a'); B.add(new THREE.CylinderGeometry(.25,.27,.36,20), [x,2.43,z], null, 1, '#2c2f3a'); B.add(new THREE.CylinderGeometry(.272,.275,.08,20), [x,2.3,z], null, 1, '#c8342b');
     for (const q of [-1,1]) B.add(new THREE.CylinderGeometry(.022,.03,.8,5), [x+q*.72,1.6,z], [0,0,-q*1.05], 1, '#5b432c'); }
-  // strings of lights: both sides of the pier, and between the first lanterns and the shore
-  for (const q of [-1,1]) for (let i=0;i<56;i++){ const u = i/8, sag = Math.sin((u%1)*Math.PI)*.22; bulbs.push([q*1.32, .82 - sag, 10 + i*.5, i, .06]); }
-  for (const q of [-1,1]) for (let z=10; z<=38; z+=4) B.add(new THREE.CylinderGeometry(.03,.04,.85,6), [q*1.32,.45,z], null, 1, '#5c4430');
   const body = B.build(new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.75 })); g.add(body);
-  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6), new THREE.MeshBasicMaterial({ toneMapped:false }), bulbs.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
-  bulbs.forEach((b, i) => { m4.makeScale(b[4],b[4],b[4]).setPosition(b[0],b[1],b[2]); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(COL[b[3]%5])); }); g.add(im);
-  const lamp = new THREE.PointLight(0xffc98a, 0, 16, 1.6); lamp.position.set(TREE.x+1.5, 3, TREE.z+3); scene.add(lamp);
-  const solid = [{ ...TREE, r:2.1 }, { ...MAN, r:.75 }];
-  onLook(x => { g.visible = x; lamp.intensity = x ? 26 : 0; for (const o of solid){ const i = colliders.indexOf(o); if (x && i < 0) colliders.push(o); if (!x && i >= 0) colliders.splice(i, 1); } });
-  let beat = -1;
-  return t => { if (!g.visible) return; star.rotation.y = t*.5; sg.material.opacity = .6 + .25*Math.sin(t*2); const b = Math.floor(t*1.6); if (b === beat) return; beat = b;
-    bulbs.forEach((q, i) => im.setColorAt(i, c.set(COL[q[3]%5]).multiplyScalar((q[3] + b) % 3 ? 1 : .32))); im.instanceColor.needsUpdate = true; };
-})();
+  const solid = { ...MAN, r:.75 };
+  onLook(x => { g.visible = x; const i = colliders.indexOf(solid); if (x && i < 0) colliders.push(solid); if (!x && i >= 0) colliders.splice(i, 1); });
+}
 
 // ---------------- the wisdom-tooth character ----------------
 const CAPES = [0x3f7d3a, 0x2f6f8f, 0xb5523b, 0x8a5fb0, 0xd19a2a, 0x46464e];
@@ -1586,17 +1571,6 @@ function makeTooth(ci, big=false){
   return { root, body, legs, arms, sprout, capePv, capeMat };
 }
 
-// the Santa hat every tooth wears in the Christmas look (gold trim for those who hold the Wisdom Egg)
-const HAT = { red: new THREE.MeshStandardMaterial({ color:0xc62d2a, roughness:.8 }), fur: new THREE.MeshStandardMaterial({ color:0xfbfaf6, roughness:.95 }),
-  gold: new THREE.MeshStandardMaterial({ color:0xf3c94e, roughness:.3, metalness:.5, emissive:0xa67812, emissiveIntensity:.5 }), brim: new THREE.TorusGeometry(.385,.095,10,30), pom: new THREE.SphereGeometry(.125,14,10),
-  cone: (() => { const g = new THREE.CylinderGeometry(.03,.4,.86,22,10,true), p = g.attributes.position; for (let i=0;i<p.count;i++){ const k = (p.getY(i)+.43)/.86, b = Math.max(0,k-.35)/.65; p.setX(i, p.getX(i) + b*b*.46); p.setY(i, p.getY(i) - b*b*.24); } g.computeVertexNormals(); return g; })() };
-function makeHat(){
-  const h = new THREE.Group(), add = (geo, m, x, y) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, 0); q.castShadow = true; h.add(q); return q; };
-  add(HAT.cone, HAT.red, 0, .43); const brim = add(HAT.brim, HAT.fur, 0, .03); brim.rotation.x = Math.PI/2; const pom = add(HAT.pom, HAT.fur, .49, .56);
-  h.position.set(0, 1.2, -.02); h.rotation.set(-.1, 0, -.06); h.userData = { brim, pom }; return h;
-}
-const AVATARS = new Set();
-onLook(() => { for (const a of AVATARS) a.dress(); });
 
 function makeTagTexture(text, me){
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
@@ -1633,10 +1607,10 @@ function getBubble(k){
 
 // skates for anyone standing on the ice, and the lines their blades leave
 const SKATE = { blade: new THREE.BoxGeometry(.045,.09,.5), boot: new THREE.CylinderGeometry(.17,.19,.2,14), sole: new THREE.BoxGeometry(.2,.04,.4),
-  steel: new THREE.MeshStandardMaterial({ color:0xdfe8f0, roughness:.18, metalness:.7 }), red: new THREE.MeshStandardMaterial({ color:0xc62d2a, roughness:.55 }) };
+  steel: new THREE.MeshStandardMaterial({ color:0xdfe8f0, roughness:.18, metalness:.7 }), red: new THREE.MeshStandardMaterial({ color:0xc62d2a, roughness:.55 }), white: new THREE.MeshStandardMaterial({ color:0xfbfaf6, roughness:.9 }) };
 function makeSkates(legs){
   return legs.map((leg, i) => { const g = new THREE.Group(); g.position.set((i ? 1 : -1)*.05, 0, 0); leg.add(g);
-    for (const [geo, m, y, z] of [[SKATE.boot, SKATE.red, -.4, 0], [SKATE.sole, HAT.fur, -.5, .03], [SKATE.blade, SKATE.steel, -.565, .03]]){ const q = new THREE.Mesh(geo, m); q.position.set(0, y, z); q.castShadow = true; g.add(q); }
+    for (const [geo, m, y, z] of [[SKATE.boot, SKATE.red, -.4, 0], [SKATE.sole, SKATE.white, -.5, .03], [SKATE.blade, SKATE.steel, -.565, .03]]){ const q = new THREE.Mesh(geo, m); q.position.set(0, y, z); q.castShadow = true; g.add(q); }
     return g; });
 }
 // flippers for anyone in the open water, with the rings and spray they leave
@@ -1688,17 +1662,12 @@ class Avatar {
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent:true, depthWrite:false, toneMapped:false, opacity:0 }));
     this.bubble.position.y = 2.95; this.bubble.scale.set(.01,.01,1); this.bubble.renderOrder = 11; this.root.add(this.bubble);
     this.name = name; this.walk = 0; this.speed = 0; this.emote = null; this.et = 99; this.sit = false; this.sitAmt = 0; this.air = false; this.heading = Math.PI;
-    scene.add(this.root); AVATARS.add(this); this.dress();
-  }
-  dress(){
-    const x = theme === 'xmas', P = this.parts; if (x && !this.hat){ this.hat = makeHat(); P.body.add(this.hat); }
-    if (this.hat){ this.hat.visible = x; this.hat.userData.brim.material = this.hat.userData.pom.material = this.gold ? HAT.gold : HAT.fur; }
-    P.sprout.visible = !x; this.tagY = x ? 2.2 : 1.98;
+    scene.add(this.root);
   }
   setName(n){ if (n === this.name) return; this.name = n; this.tag.material.map.dispose(); this.tag.material.map = makeTagTexture(n, this.me); this.tag.material.needsUpdate = true; }
   setColor(ci){ if (ci === this.ci) return; this.ci = ci; if (!this.gold) this.parts.capeMat.color.setHex(CAPES[ci] ?? CAPES[0]); }
   setGold(on){
-    on = !!on; if (on === !!this.gold) return; this.gold = on; this.dress();
+    on = !!on; if (on === !!this.gold) return; this.gold = on;
     const P = this.parts, m = P.capeMat;
     if (on){
       m.color.setHex(0xf2c445); m.metalness = .3; m.roughness = .32; m.emissive.setHex(0xa8740e); m.emissiveIntensity = .4;
@@ -1727,7 +1696,7 @@ class Avatar {
     if (swim && !this.fins) this.fins = makeFlippers(P.legs);
     if (this.fins && this.fins[0].visible !== swim) for (const g of this.fins) g.visible = swim;
     if (!this.air) this.glide = this.speed;
-    this.walk += dt * (swim ? (moving ? 5 + this.speed*.55 : 2.2) : !moving ? 0 : ice ? 2.4 + this.speed*.32 : 3 + this.speed*1.6);
+    this.walk += dt * (swim ? (moving ? 5 + this.speed*.55 : 2.2) : !moving || (ice && this.coast) ? 0 : ice ? 2.4 + this.speed*.32 : 3 + this.speed*1.6);
     this.sitAmt += ((this.sit ? 1 : 0) - this.sitAmt) * Math.min(1, dt*4);
     const sw = Math.sin(this.walk), s = this.sitAmt;
     let by = .05 + (moving ? Math.abs(Math.cos(this.walk))*.08 : Math.sin(t*2)*.008) - s*.2;
@@ -1737,7 +1706,7 @@ class Avatar {
     let sproutZ = Math.sin(t*2.1)*.12 + (moving ? sw*.18 : 0), sproutX = 0;
     let splay = 0;
     if (ice){   // long gliding strokes, leaning into them
-      by = .15; const g = Math.min(1, this.speed/6); rx = .2*g; rz = sw*.17*g; legX0 = Math.max(0, sw)*.75*g; legX1 = Math.max(0, -sw)*.75*g; splay = .34*g;
+      by = .15; const g = Math.min(1, this.speed/6)*(this.coast ? .35 : 1); rx = .2*g; rz = sw*.17*g; legX0 = Math.max(0, sw)*.75*g; legX1 = Math.max(0, -sw)*.75*g; splay = .34*g;
       aL = .75 + .35*g; aR = -aL; axL = -sw*.55*g; axR = sw*.55*g;
       if (moving && !this.air) skateMarks(this); else this.mark = null;
     } else this.mark = null;
@@ -1809,9 +1778,9 @@ class Avatar {
     this.bubble.scale.set(1.17*sc, 1.37*sc, 1);
     this.bubble.material.opacity = show ? 1 : Math.max(0, this.bubble.material.opacity - dt*4);
     this.bubble.position.y = 2.95 + (show ? Math.sin(bt*3)*.04 : 0) + P.body.position.y - .05;
-    this.tag.position.y += (this.tagY + P.body.position.y - .05 - (this.crawl ? .75 : 0) - this.tag.position.y)*Math.min(1, dt*18);
+    this.tag.position.y += (1.98 + P.body.position.y - .05 - (this.crawl ? .75 : 0) - this.tag.position.y)*Math.min(1, dt*18);
   }
-  dispose(){ AVATARS.delete(this); for (const s of this.sparks || []) s.material.dispose(); scene.remove(this.root); this.tag.material.map.dispose(); this.tag.material.dispose(); this.bubble.material.dispose(); this.parts.capeMat.dispose(); }
+  dispose(){ for (const s of this.sparks || []) s.material.dispose(); scene.remove(this.root); this.tag.material.map.dispose(); this.tag.material.dispose(); this.bubble.material.dispose(); this.parts.capeMat.dispose(); }
 }
 
 // ---------------- ambience: wind, water, 풍경 ----------------
@@ -1845,27 +1814,38 @@ const lakeTold = {};
 onLook(x => { frozen = x; lakeOpen = true; for (const ch of charts) ch.baseY = x ? 6.5 : 5.6; });
 
 const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
+// Keys are known by where they sit on the keyboard (e.code), not by the letter: with a Korean keyboard the same key can go down as ㅈ and come up as ㅉ or w,
+// and the lake would think it was still held.
+const release = () => { keys.clear(); jumpQueued = false; };
+const MOVES = new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD']);
+const BYKEY = { w:'KeyW', a:'KeyA', s:'KeyS', d:'KeyD', m:'KeyM', f:'KeyF', q:'KeyQ', e:'KeyE', ' ':'Space' };   // for the few keyboards that send no code
+const codeOf = e => e.code || BYKEY[String(e.key).toLowerCase()] || e.key;
+const shiftSync = e => { if (e.shiftKey === false) keys.delete('Shift'); };   // a Shift whose release got lost
 addEventListener('keydown', e => {
   if (typing() || state !== 'play') return;
-  const k = e.key;
-  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k)) e.preventDefault();
-  keys.add(k.length === 1 ? k.toLowerCase() : k);
-  if (/^[1-8]$/.test(k)) doEmote(EMOTES[+k-1].k);
-  if (k === ' ' && !e.repeat) jumpQueued = true;
-  if (k === 'm' || k === 'M' || k === 'ㅡ') toggleZen();
-  if ((k === 'f' || k === 'F' || k === 'ㄹ' || k === 'Enter') && nearPlace && !e.repeat){ e.preventDefault(); openPlace(nearPlace.k); }
-  if (k === 'q' || k === 'Q') camYaw += .25;
-  if (k === 'e' || k === 'E') camYaw -= .25;
+  if (e.ctrlKey || e.metaKey || e.altKey){ release(); return; }               // shortcuts; the system may swallow the release
+  const k = codeOf(e);
+  if (MOVES.has(k) || k === 'Space') e.preventDefault();
+  if (MOVES.has(k)) keys.add(k);
+  if (e.shiftKey) keys.add('Shift'); else keys.delete('Shift');
+  const n = /^(?:Digit|Numpad)([1-8])$/.exec(k); if (n && !e.repeat) doEmote(EMOTES[+n[1]-1].k);
+  if (k === 'Space' && !e.repeat) jumpQueued = true;
+  if (k === 'KeyM' && !e.repeat) toggleZen();
+  if ((k === 'KeyF' || k === 'Enter' || k === 'NumpadEnter') && nearPlace && !e.repeat){ e.preventDefault(); openPlace(nearPlace.k); }
+  if (k === 'KeyQ') camYaw += .25;
+  if (k === 'KeyE') camYaw -= .25;
 });
-addEventListener('keyup', e => { const k = e.key; keys.delete(k.length === 1 ? k.toLowerCase() : k); if (k === 'Shift') keys.delete('Shift'); });
-addEventListener('blur', () => keys.clear());
+addEventListener('keyup', e => { keys.delete(codeOf(e)); if (e.key === 'Shift' || !e.shiftKey) keys.delete('Shift'); if (e.key === 'Meta' || e.key === 'Alt' || e.key === 'Control') release(); });
+for (const t of ['blur', 'pagehide', 'contextmenu']) addEventListener(t, release);
+document.addEventListener('visibilitychange', release);
+for (const t of ['pointerdown', 'pointermove', 'wheel']) addEventListener(t, shiftSync, { passive: true, capture: true });
 
 // camera drag / zoom
 {
   const el = renderer.domElement; let drag = null;
   el.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY, id:e.pointerId }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; camYaw -= (e.clientX-drag.x)*.006; camPitch = clamp(camPitch + (e.clientY-drag.y)*.004, .04, 1.25); drag.x = e.clientX; drag.y = e.clientY; });
-  const end = () => drag = null; el.addEventListener('pointercancel', end);
+  const end = () => drag = null; el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   let down = null; el.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY, t:performance.now() }; });
   el.addEventListener('pointerup', e => { end(); if (down && Math.hypot(e.clientX-down.x, e.clientY-down.y) < 6 && performance.now()-down.t < 350) tapPlace(e.clientX, e.clientY); });
   el.addEventListener('wheel', e => { e.preventDefault(); camDist = clamp(camDist + e.deltaY*.01, 4, 26); }, { passive:false });
@@ -1877,7 +1857,8 @@ addEventListener('blur', () => keys.clear());
   pad.addEventListener('pointerdown', e => { id = e.pointerId; pad.setPointerCapture(id); move(e); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
   const end = () => { id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
+  addEventListener('blur', end); document.addEventListener('visibilitychange', end);
 }
 
 // on-screen buttons never keep keyboard focus (so Space stays a jump)
@@ -2184,7 +2165,7 @@ function onMqttMessage(topic, buf){
 }
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function startMqtt(){
-  try { await loadScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'); } catch(e){ return; }
+  try { await loadScript('lib/mqtt.min.js'); } catch(e){ return; }
   if (!window.mqtt) return;
   NET.brokers.forEach((url, i) => {
     let ever = false, fails = 0, c;
@@ -2248,24 +2229,18 @@ function syncRoom(list){
 
 // ---------------- music: original piano pieces, played in turn, forever ----------------
 const PLAYLIST = {
-  orig: [
+  piano: [
     { src: 'lake_piano.mp3',   title: '명경지수' },
     { src: 'lake_piano_3.mp3', title: '달빛 호수' },
     { src: 'lake_piano_4.mp3', title: '느린 걸음' },
     { src: 'lake_piano_5.mp3', title: '새벽 물결' },
-  ],
-  xmas: [   // one original song and three carols long in the public domain, all arranged for the lake
-    { src: 'xmas_jingle_bells.mp3?v=2', title: '징글벨' },
-    { src: 'xmas_bells_waltz.mp3?v=2',  title: '위 위시 유 어 메리 크리스마스' },
-    { src: 'xmas_silent_night.mp3?v=2', title: '고요한 밤 거룩한 밤' },
-    { src: 'xmas_first_snow.mp3?v=2',   title: '첫눈 오는 호숫가' },
   ],
   club: [   // ten minutes of French-touch house with a murmured vocal, on repeat; picked at the door, whatever the look
     { src: 'club_stay_longer.mp3', title: 'Stay a Little Longer' },
   ],
 };
 let musicPick = store.get('mk_music') === 'club' ? 'club' : 'piano';
-const playlist = () => PLAYLIST[musicPick === 'club' ? 'club' : theme];
+const playlist = () => PLAYLIST[musicPick];
 let TRACKS = playlist();
 const Music = {
   el: null, idx: 0, fadeT: null, on: store.get('mk_sound') !== 'off',
@@ -2306,9 +2281,9 @@ $('#places').addEventListener('click', e => { const b = e.target.closest('button
 
 // ---------------- choosing the look ----------------
 function applyTheme(t, first){
-  theme = t === 'orig' ? 'orig' : 'xmas'; const x = theme === 'xmas';
+  theme = t === 'orig' ? 'orig' : 'winter'; const x = theme === 'winter';
   for (const f of LOOKS) f(x);
-  document.body.classList.toggle('xmas', x); $('#btnTheme').innerHTML = x ? '🎄<span> 크리스마스</span>' : '🍃<span> 오리지널</span>';
+  document.body.classList.toggle('winter', x); $('#btnTheme').innerHTML = x ? '❄️<span> 겨울</span>' : '🍃<span> 오리지널</span>';
   document.querySelectorAll('#themePick button').forEach(b => { const on = b.dataset.t === theme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (first) return;
   store.set('mk_theme', theme); changeMusic();
@@ -2324,7 +2299,7 @@ function pickMusic(m, first){
 }
 $('#musicPick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== musicPick) pickMusic(b.dataset.m); });
 pickMusic(musicPick, true);
-$('#btnTheme').addEventListener('click', () => applyTheme(theme === 'xmas' ? 'orig' : 'xmas'));
+$('#btnTheme').addEventListener('click', () => applyTheme(theme === 'winter' ? 'orig' : 'winter'));
 $('#themePick').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t !== theme) applyTheme(b.dataset.t); });
 applyTheme(theme, true);
 
@@ -2341,7 +2316,7 @@ let frameNo = 0;
 function frame(){
   if (state === 'panel' && ++frameNo % 3){ requestAnimationFrame(frame); return; }   // the lake rests while you play
   const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
-  timeU.value = t; XMAS(t);
+  timeU.value = t;
   // wind gusts drive trees, water, leaves and the audio together
   wind.next -= dt;
   if (wind.next <= 0){ wind.target = Math.random() < .22 ? .65 + Math.random()*.35 : .12 + Math.random()*.4; wind.next = 3 + Math.random()*5; }
@@ -2350,10 +2325,10 @@ function frame(){
 
   if (me && state === 'play'){
     let ix = 0, iz = 0;
-    if (keys.has('ArrowUp') || keys.has('w') || keys.has('ㅈ')) iz += 1;
-    if (keys.has('ArrowDown') || keys.has('s') || keys.has('ㄴ')) iz -= 1;
-    if (keys.has('ArrowLeft') || keys.has('a') || keys.has('ㅁ')) ix -= 1;
-    if (keys.has('ArrowRight') || keys.has('d') || keys.has('ㅇ')) ix += 1;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) iz += 1;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) iz -= 1;
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) ix -= 1;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) ix += 1;
     ix += joy.x; iz += joy.y;
     const m = Math.hypot(ix, iz); if (m > 1){ ix /= m; iz /= m; }
     const run = keys.has('Shift') || Math.hypot(joy.x, joy.y) > .95;
@@ -2373,7 +2348,9 @@ function frame(){
       }
       if (lake && player.grounded){   // skating or swimming: build up speed, glide on, curve instead of turning on the spot
         const fast = ice ? (run ? 1.75 : 1.95) : (run ? 1.6 : 1.85), k = 1 - Math.exp(-dt*(ice ? (m > .08 ? 1.5 : .5) : m > .08 ? 2.6 : 1.5)), ux = vx, uz = vz;
-        player.sx += (vx*fast - player.sx)*k; player.sz += (vz*fast - player.sz)*k; vx = player.sx; vz = player.sz;
+        player.sx += (vx*fast - player.sx)*k; player.sz += (vz*fast - player.sz)*k;
+        if (ice && m <= .08){ const v = Math.hypot(player.sx, player.sz), q = v > 0 ? Math.max(0, v - 2.2*dt)/v : 0; player.sx *= q; player.sz *= q; }
+        vx = player.sx; vz = player.sz;
         if (m <= .08 && Math.hypot(vx, vz) < .15) vx = vz = 0; else if (!me.sit) me.heading = Math.atan2(vx + ux, vz + uz);
         const told = ice ? 'ice' : 'swim'; if (!lakeTold[told]){ lakeTold[told] = true;
           if (ice) showNote('⛸ 얼음 호수', '스케이트를 신었어요. 달리다 점프하면 트리플 악셀!', true); else showNote('🤿 맑은 호수', '오리발을 신었어요. 빠르게 헤엄치고, 점프하면 돌고래처럼 뛰어올라요!', true); }
@@ -2394,7 +2371,7 @@ function frame(){
         if (groundAt(player.x, nz) !== null){ moved += Math.abs(nz-player.z); player.z = nz; } else { player.jvz = 0; vz *= ice ? -.35 : lake ? 0 : 1; }
       }
       player.sx = vx; player.sz = vz;
-      me.speed = player.grounded && moved > 0.0001 ? Math.hypot(vx, vz) : 0;
+      me.coast = ice && m <= .08; me.speed = player.grounded && moved > 0.0001 ? Math.hypot(vx, vz) : 0;
       if (player.grounded && m > .08 && !lake){
         const nearBench = benchAt(player.x, player.z);
         if (!benchArmed && nearBench < 0) benchArmed = true;
