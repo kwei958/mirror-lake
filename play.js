@@ -56,6 +56,7 @@ const CSS = `
 .nw{list-style:none;margin:0;padding:0}
 .nw li{display:flex;gap:14px;align-items:baseline;padding:13px 4px;border-bottom:1px solid rgba(63,107,53,.16);font-size:16px;line-height:1.5;word-break:keep-all}
 .nw li:last-child{border:0}
+.nw .by{margin-left:8px;font-size:12.5px;color:var(--ink2);white-space:nowrap}
 .nw time{flex:0 0 62px;font-size:12.5px;color:var(--ink2);white-space:nowrap}
 .cond{display:flex;flex-direction:column;gap:3px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:#f3e3b4;color:#4a3a10;line-height:1.5;word-break:keep-all}
 .cond b{font-size:17px}.cond span{font-size:14px}
@@ -92,7 +93,7 @@ export async function loadFeed(){
     try {
       const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) continue;
       const d = await r.json(); if (!Array.isArray(d.news)) continue;
-      FEED.news = d.news.filter(n => n && typeof n.t === 'string' && (n.k === undefined || typeof n.k === 'string') && /^https:\/\/([a-z0-9-]+\.)*yahoo\.com\//.test(n.u));
+      FEED.news = d.news.filter(n => n && typeof n.t === 'string' && (n.k === undefined || typeof n.k === 'string') && typeof n.u === 'string' && n.u.startsWith('https://'));
       FEED.newsAt = d.newsAt; FEED.highs = d.highs && Array.isArray(d.highs.list) ? d.highs : null; FEED.highsAt = d.highsAt; FEED.loadedAt = Date.now();
       return true;
     } catch(e){}
@@ -361,8 +362,8 @@ function solitaire(body, store){
 export const headlines = () => { const k = FEED.news.filter(n => n.k); return k.length >= 5 ? k : FEED.news; };
 function newsView(body){
   if (!FEED.news.length){ body.append(el('div', 'msg', '지금은 뉴스를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
-  const ul = el('ul', 'nw'); for (const n of headlines()){ const li = el('li'); li.append(el('time', '', ago(n.ts)), el('span', '', n.k || n.t)); ul.append(li); }
-  body.append(ul, el('div', 'foot', `출처 Yahoo Finance · ${stamp(FEED.newsAt)}에 가져옴 · 제목은 AI 자동 번역이라 어색하거나 틀릴 수 있어요.`));
+  const ul = el('ul', 'nw'); for (const n of headlines()){ const li = el('li'); li.append(el('time', '', ago(n.ts)), el('span', '', n.k || n.t)); if (typeof n.s === 'string' && !n.s.endsWith('yahoo.com')) li.lastChild.append(el('small', 'by', n.s)); ul.append(li); }
+  body.append(ul, el('div', 'foot', `출처 Yahoo Finance 뉴스 피드(다른 언론사 기사는 옆에 표시) · ${stamp(FEED.newsAt)}에 가져옴 · 제목은 AI 자동 번역이라 어색하거나 틀릴 수 있어요.`));
 }
 let sortBy = 'm';
 function highsView(body){

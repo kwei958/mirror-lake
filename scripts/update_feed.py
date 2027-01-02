@@ -21,6 +21,9 @@ def req(url, body=None):
             err = e; time.sleep(2 * (i + 1))
     raise err
 
+# stock-picking columns ("3 Best ETFs to Buy") are advice, not news; and no single publisher fills the board
+PICKS = re.compile(r"\b(to|should (you|i|investors)|before you|i'?d|i'?m) (buy|buying|sell|selling)\b|\bbest\b.*\b(stocks?|etfs?|funds?)\b|\bbuy\b.*\b(now|today|hand over fist|and hold|the dip|before)\b|\bbetter buy\b|\bno-brainer\b|\bmillionaire\b|\bif you('d| had)? invested\b|^prediction:", re.I)
+
 def news():
     seen, lists = set(), []
     for g in GROUPS:
@@ -33,11 +36,15 @@ def news():
             try: ts = int(parsedate_to_datetime(it.findtext("pubDate")).timestamp())
             except Exception: continue
             host = urllib.parse.urlparse(u).hostname or ""
-            if not t or not u.startswith("https://") or not (host == "yahoo.com" or host.endswith(".yahoo.com")): continue
-            if t.lower() in seen: continue
-            seen.add(t.lower()); out.append({"t": t[:180], "u": u, "ts": ts})
-        lists.append(sorted(out, key=lambda x: -x["ts"])[:10])
-    return sorted((x for l in lists for x in l), key=lambda x: -x["ts"])[:30]
+            if not t or not u.startswith("https://") or not host: continue   # Yahoo's feed now links most stories to the publisher itself
+            if t.lower() in seen or PICKS.search(t): continue
+            seen.add(t.lower()); out.append({"t": t[:180], "u": u, "ts": ts, "s": re.sub(r"^www\.", "", host)})
+        lists.append(sorted(out, key=lambda x: -x["ts"])[:16])
+    out, per = [], {}
+    for x in sorted((x for l in lists for x in l), key=lambda x: -x["ts"]):
+        per[x["s"]] = per.get(x["s"], 0) + 1
+        if per[x["s"]] <= (20 if x["s"].endswith("yahoo.com") else 5): out.append(x)
+    return out[:30]
 
 def by_gemini(texts):
     """Gemini Flash-Lite on the free tier; one request an hour at most."""

@@ -19,7 +19,12 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-save mqtt@5.10.1
-      - run: node scripts/collect_stats.mjs
+      - name: Count visitors, and refresh the news board every hour meanwhile (GitHub cron often skips)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (for i in 1 2 3; do sleep 3600; gh workflow run feed.yml -R ${{ github.repository }} --ref main || true; done) &
+          node scripts/collect_stats.mjs
       - name: Save stats
         run: |
           git config user.name "lake-bot"
